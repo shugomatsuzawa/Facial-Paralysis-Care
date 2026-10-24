@@ -2,7 +2,7 @@
 
 調査日：2026-10-25（日本時間）
 
-調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレードと診断・練習画面の共通化を反映した。SDK更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
+調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレード、診断・練習画面の共通化、ホームのカレンダーのサイズ変更対応を反映した。SDK更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
 本文はコードから確認できる実装を説明する。アプリの実機動作、外部リンクの内容、医学的な妥当性、ストアの配布状況は検証していない。コードで確認できる注意点と、追加の動作確認が必要な点は区別している。
 
@@ -32,7 +32,7 @@
 | [screens/AboutScreen.js](../screens/AboutScreen.js) | アプリの説明文・医学関連の説明文・出典、外部リンク、バージョン表示 |
 | [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
 | [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
-| [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面の左右・下端のセーフエリア。ヘッダー側はNative StackとScrollViewの自動調整に任せる |
+| [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面の左右・下端のセーフエリア。`safeAreaEdges` で保護する辺を変更できる。ヘッダー側はNative StackとScrollViewの自動調整に任せる |
 | [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | `ExerciseScreen` のレイアウト |
 | [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
 | [assets/images/](../assets/images/) | 10項目のお手本PNG |
@@ -237,7 +237,13 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 画面は `theme.colors.primary` などの通常の色と、独自の `theme.colors.dynamic.*` の両方を使う。iOSのdynamic色は `DynamicColorIOS`、それ以外は現在の外観に対応した色の集合。金・銀のバッジ色も独自定義されている。
 
-ホームはカレンダーの日本語localeを登録し、横スクロール・月単位ページング・未来日を `maxDate` で制限する。「今日」ボタン、サイズ変更、iOS以外の外観変更では、一時非表示とkey更新でカレンダーを再マウントする。サイズと外観の変更はeffectで処理し、再描画待ちのタイマーはアンマウント時に解除する。カレンダー幅はウィンドウ幅から左右のセーフエリアを引いた値。
+ホームはカレンダーの日本語localeを登録し、横スクロール・月単位ページング・未来日を `maxDate` で制限する。カレンダーの操作領域を左右の `SafeAreaView` の内側に置き、その領域の `onLayout` で実測した幅を `calendarWidth` に渡す。幅未測定の初回だけ高さ400のローディング表示を使う。
+
+`react-native-calendars` 1.1314.0の `CalendarList` は `getItemLayout` に初回の幅を保持するため、実測幅が変わった場合はkeyを更新して再マウントする。`onMonthChange` で閲覧中の月を保持し、新しい幅と再開する月を同じstate更新で確定する。通常の月移動では `current` を変えず、再マウント時だけ閲覧月を初期値にする。変更前のインスタンスから遅れて届いた月通知は世代番号で除外する。同じ幅・一時的な幅0・高さだけの変更では再マウントしない。100msの一時非表示・タイマー処理は廃止した。
+
+再マウント時には過去・未来のスクロール範囲を補正し、今月を中心とした前後50か月の範囲を維持する。「今日」はrefの `scrollToMonth` で戻り、再マウントしない。ホームが他画面の背面になってもカレンダーをマウントしたままにする。iOS以外の外観変更ではライブラリ内部のスタイルを更新するため再マウントするが、閲覧月は引き継ぐ。iOSは従来どおり `DynamicColorIOS` で色を更新する。
+
+ホームの `ScreenScrollView` は下端だけを保護し、`contentInsetAdjustmentBehavior="scrollableAxes"` で縦方向の自動調整を使う。カレンダー背景は内側にパディングを持つ `SafeAreaView` 全体に描き、左右のセーフエリアまで同じsurface色を伸ばす。日付・矢印・ボタンはその内側に配置する。下のカード群も別の `SafeAreaView` で左右を保護する。他画面の `ScreenScrollView` の既定値は左右・下端のまま。[Appleの背景とセーフエリアの説明](https://developer.apple.com/jp/videos/play/tech-talks/111461/?time=427)に従った構成だが、Duoの垂直バー背面への表示結果はネイティブUIでの確認が必要。
 
 ### 外部ページ
 
@@ -278,6 +284,8 @@ SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本�
 
 2026-10-25の診断・練習画面の共通化では、変更前の20画面と共通画面の表示内容、診断30通り・練習10通りの遷移、全ルートの登録名・順序・タイトル・オプションが一致することをモックで確認した。診断10項目の回答の受け渡し（合計0・20・40点）、回答の変更、既存引数を変更しないこと、カメラの許可・拒否・開閉・停止・再開・次画面移動前の閉鎖もモックで確認した。iOS・Androidの本番Hermesバンドル生成と `git diff --check` は成功した。検証スクリプトと生成物は `/private/tmp/facial-paralysis-care-screen-refactor/` に置いた。端末上の表示・カメラ操作やSQLite保存の実動作は未検証。
 
+2026-10-25のカレンダー変更では、React／ネイティブUIをモック化し、インストール済み `CalendarList` の実装と組み合わせて、連続リサイズ後の閲覧月・幅・スクロール位置計算、変更前のインスタンスの通知の除外、スクロール可能範囲の維持、最古月からの再作成後の「今日」ボタン、iOS／Androidのテーマ変更、セーフエリアの構成を確認した。React Compilerを有効にしたiOS・Androidの本番Hermesバンドル生成と `git diff --check` も成功した。検証用スクリプトとバンドルは `/private/tmp/facial-paralysis-care-calendar/` に置いた。iPhone Duoシミュレーター向けのネイティブビルドはCocoaPodsの依存が未同期のため失敗し、端末上の連続リサイズ・背景の表示は未検証。`pod` コマンドもこの環境では見つからず、CocoaPodsの準備・依存の同期が必要。
+
 機能を変更した場合は、変更範囲に応じて以下を手動確認する。
 
 1. 初回起動・データなしの表示。診断を途中で戻り、回答し直して、結果の内訳と合計が一致すること。
@@ -287,6 +295,6 @@ SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本�
 5. 初回記録と2件目以降を分けて、20点・40点初達成の条件を確認する。
 6. エクスポート→インポートで日時と10項目が維持され、同じファイルを再度取り込んでも重複追加されないこと。不正なJSONの扱いも確認する。
 7. 個別削除・全削除・全削除後の再保存／再インポート。データの削除確認は検証用データで行う。
-8. ライト／ダークの切り替え、カレンダー再表示、画面サイズ変更、外部リンク・プライバシーポリシーの表示。
+8. ライト／ダークの切り替え、過去の月を表示した状態での連続した幅変更・高さだけの変更・他画面からの復帰・「今日」ボタン。Duoの開閉や左右の垂直バーに対し、カレンダー背景は端まで届き、日付・矢印・ボタン・下のカード群はセーフエリア内に収まること。外部リンク・プライバシーポリシーの表示。
 
 医療説明文の内容、医学的根拠の更新、ストア公開・EAS署名などはソースの記載だけでは確認できない。そうした変更が必要な場合は、根拠資料や担当者の確認を得てから扱う。

@@ -1,10 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View, Platform, Pressable, useColorScheme, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View, Platform, Pressable, useColorScheme } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import ScreenScrollView from '../components/ScreenScrollView';
 import { useTheme, ActivityIndicator, Card, List, Button, Text, Badge } from 'react-native-paper';
-import { useFocusEffect, useIsFocused } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { CalendarList, LocaleConfig } from 'react-native-calendars';
 import AdventureImage from '../components/AdventureImage';
@@ -18,39 +18,57 @@ LocaleConfig.locales['jp'] = {
 };
 LocaleConfig.defaultLocale = 'jp';
 
+const monthIndex = (date) => {
+  const [year, month] = date.split('-').map(Number);
+  return year * 12 + month - 1;
+};
+
 const HomeScreen = ({ navigation }) => {
-  const window = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const calendarWidth = window.width - insets.left - insets.right;
   const colorScheme = useColorScheme();
-  const isFocused = useIsFocused();
   const theme = useTheme();
   const db = useSQLiteContext();
   const [items, setItems] = useState([]);
   const today = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit",}).split("/").join("-");
-  // console.debug(today)
+  const calendarRef = useRef(null);
+  const [calendar, setCalendar] = useState({
+    width: 0,
+    initialMonth: today,
+    visibleMonth: today,
+    appearance: colorScheme,
+    generation: 0,
+  });
 
-  const [calendarKey, setCalendarKey] = useState(0);
-  const [calendarVisibility, setCalendarVisibility] = useState(true);
-  const calendarReloadTimer = useRef(null);
-  const reloadCalendar = useCallback(() => {
-    clearTimeout(calendarReloadTimer.current);
-    setCalendarVisibility(false);
-    calendarReloadTimer.current = setTimeout(() => {
-      setCalendarKey(key => key + 1);
-      setCalendarVisibility(true);
-    },100);
+  const handleCalendarLayout = useCallback(({ nativeEvent: { layout: { width } } }) => {
+    if (width <= 0) return;
+    // 内部の初回幅キャッシュを更新し、閲覧中の月から表示を再開する。
+    setCalendar(previous => previous.width === width ? previous : {
+      ...previous,
+      width,
+      initialMonth: previous.visibleMonth,
+      generation: previous.generation + 1,
+    });
   }, []);
 
-  useEffect(() => () => clearTimeout(calendarReloadTimer.current), []);
+  const handleMonthChange = useCallback(({ dateString }) => {
+    if (!dateString) return;
+    // サイズ変更前のインスタンスから遅れて届く通知は採用しない。
+    setCalendar(previous => previous.generation !== calendar.generation || previous.visibleMonth === dateString
+      ? previous
+      : { ...previous, visibleMonth: dateString });
+  }, [calendar.generation]);
 
   useEffect(() => {
-    reloadCalendar();
-  }, [calendarWidth, window.height, reloadCalendar]);
+    if (Platform.OS === 'ios') return;
+    setCalendar(previous => previous.appearance === colorScheme ? previous : {
+      ...previous,
+      appearance: colorScheme,
+      initialMonth: previous.visibleMonth,
+      generation: previous.generation + 1,
+    });
+  }, [colorScheme]);
 
-  useEffect(() => {
-    if (Platform.OS !== 'ios') reloadCalendar();
-  }, [colorScheme, reloadCalendar]);
+  // 再マウント後も、スクロールできる範囲は今月を中心とした前後50か月に保つ。
+  const initialMonthOffset = monthIndex(calendar.initialMonth) - monthIndex(today);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -87,96 +105,104 @@ const HomeScreen = ({ navigation }) => {
   );
 
   return (
-    <ScreenScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
-      <View style={{backgroundColor: theme.colors.dynamic.surface}}>
-        {isFocused === false ?
-          <View style={styles.calendarLoadingContainer}>
-            <ActivityIndicator animating={true} color={theme.colors.dynamic.primary} />
-          </View>
-        : calendarVisibility ?
-          <CalendarList
-            current={today}
-            key={calendarKey}
-            monthFormat={'yyyy年 M月'}
-            staticHeader
-            calendarHeight={400}
-            calendarWidth={calendarWidth}
-            horizontal={true}
-            pagingEnabled={true}
-            maxDate={today}
-            style = {{ backgroundColor: theme.colors.dynamic.surface }}
-            dayComponent={({date, state}) => {
-              const item = items.find((v) => v.date_string === date.dateString);
-              if (item) {
-                return (
-                  <Pressable onPress={() => navigation.navigate('DataDetail',{ id: item.id, })} style={styles.calendarDayInner}>
-                    <Text style={state === 'disabled' ? {color: theme.colors.dynamic.onSurfaceDisabled} : ''}>{date.day}</Text>
-                    <Badge style={[styles.calendarDayBadge, item.score >= 40 ? {backgroundColor: theme.colors.badgeGold, color: theme.colors.dynamic.onBadgeGold} : item.score >= 20 ? {backgroundColor: theme.colors.badgeSilver, color: theme.colors.dynamic.onBadgeSilver} : {backgroundColor: theme.colors.dynamic.primary, color: theme.colors.dynamic.onPrimary}, state === 'today' ? [styles.calendarDayBadgeBorder, {borderColor: theme.colors.dynamic.onSurface}] : '']}>{JSON.stringify(item.score)}</Badge>
-                    {/* <Text>{JSON.stringify(state)}</Text> */}
-                  </Pressable>
-                );
-              } else {
-                return (
-                  <View style={styles.calendarDayInner}>
-                    <Text style={state === 'disabled' ? {color: theme.colors.dynamic.onSurfaceDisabled} : ''}>{date.day}</Text>
-                    <Badge style={[styles.calendarDayBadge, {backgroundColor: theme.colors.dynamic.surfaceDisabled}, state === 'today' ? [styles.calendarDayBadgeBorder, {borderColor: theme.colors.dynamic.onSurface}] : '']} />
-                    {/* <Text>{JSON.stringify(state)}</Text> */}
-                  </View>
-                );
-              }
-            }}
-            theme={{
-              calendarBackground: theme.colors.dynamic.surface,
-              textSectionTitleColor: theme.colors.dynamic.onSurface,
-              textSectionTitleDisabledColor: theme.colors.dynamic.onSurfaceDisabled,
-              monthTextColor: theme.colors.dynamic.onSurface,
-              arrowColor: theme.colors.dynamic.primary,
-              'stylesheet.calendar.header': {
-                week: {
-                  marginTop: 16,
-                  marginBottom: 10,
-                  flexDirection: 'row',
-                  justifyContent: 'space-around',
-                  borderBottomWidth: 1,
-                  borderBottomColor: theme.colors.dynamic.outlineVariant,
+    <ScreenScrollView
+      style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}
+      safeAreaEdges={['bottom']}
+      contentInsetAdjustmentBehavior="scrollableAxes"
+    >
+      <SafeAreaView edges={['left', 'right']} style={{backgroundColor: theme.colors.dynamic.surface}}>
+        <View onLayout={handleCalendarLayout}>
+          {calendar.width > 0 ?
+            <CalendarList
+              ref={calendarRef}
+              key={calendar.generation}
+              current={calendar.initialMonth}
+              onMonthChange={handleMonthChange}
+              pastScrollRange={50 + initialMonthOffset}
+              futureScrollRange={50 - initialMonthOffset}
+              monthFormat={'yyyy年 M月'}
+              staticHeader
+              calendarHeight={400}
+              calendarWidth={calendar.width}
+              horizontal={true}
+              pagingEnabled={true}
+              maxDate={today}
+              style = {{ backgroundColor: theme.colors.dynamic.surface }}
+              dayComponent={({date, state}) => {
+                const item = items.find((v) => v.date_string === date.dateString);
+                if (item) {
+                  return (
+                    <Pressable onPress={() => navigation.navigate('DataDetail',{ id: item.id, })} style={styles.calendarDayInner}>
+                      <Text style={state === 'disabled' ? {color: theme.colors.dynamic.onSurfaceDisabled} : ''}>{date.day}</Text>
+                      <Badge style={[styles.calendarDayBadge, item.score >= 40 ? {backgroundColor: theme.colors.badgeGold, color: theme.colors.dynamic.onBadgeGold} : item.score >= 20 ? {backgroundColor: theme.colors.badgeSilver, color: theme.colors.dynamic.onBadgeSilver} : {backgroundColor: theme.colors.dynamic.primary, color: theme.colors.dynamic.onPrimary}, state === 'today' ? [styles.calendarDayBadgeBorder, {borderColor: theme.colors.dynamic.onSurface}] : '']}>{JSON.stringify(item.score)}</Badge>
+                      {/* <Text>{JSON.stringify(state)}</Text> */}
+                    </Pressable>
+                  );
+                } else {
+                  return (
+                    <View style={styles.calendarDayInner}>
+                      <Text style={state === 'disabled' ? {color: theme.colors.dynamic.onSurfaceDisabled} : ''}>{date.day}</Text>
+                      <Badge style={[styles.calendarDayBadge, {backgroundColor: theme.colors.dynamic.surfaceDisabled}, state === 'today' ? [styles.calendarDayBadgeBorder, {borderColor: theme.colors.dynamic.onSurface}] : '']} />
+                      {/* <Text>{JSON.stringify(state)}</Text> */}
+                    </View>
+                  );
                 }
-              },
-              'stylesheet.calendar.main': {
-                dayContainer: {
-                  flex: 1,
-                  alignItems: 'center',
+              }}
+              theme={{
+                calendarBackground: theme.colors.dynamic.surface,
+                textSectionTitleColor: theme.colors.dynamic.onSurface,
+                textSectionTitleDisabledColor: theme.colors.dynamic.onSurfaceDisabled,
+                monthTextColor: theme.colors.dynamic.onSurface,
+                arrowColor: theme.colors.dynamic.primary,
+                'stylesheet.calendar.header': {
+                  week: {
+                    marginTop: 16,
+                    marginBottom: 10,
+                    flexDirection: 'row',
+                    justifyContent: 'space-around',
+                    borderBottomWidth: 1,
+                    borderBottomColor: theme.colors.dynamic.outlineVariant,
+                  }
                 },
-                emptyDayContainer: {
-                  flex: 1,
-                },
-              }
-            }}
-          />
-        :
-          <View style={styles.calendarLoadingContainer}>
-            <ActivityIndicator animating={true} color={theme.colors.dynamic.primary} />
+                'stylesheet.calendar.main': {
+                  dayContainer: {
+                    flex: 1,
+                    alignItems: 'center',
+                  },
+                  emptyDayContainer: {
+                    flex: 1,
+                  },
+                }
+              }}
+            />
+          :
+            <View style={styles.calendarLoadingContainer}>
+              <ActivityIndicator animating={true} color={theme.colors.dynamic.primary} />
+            </View>
+          }
+          <View style={styles.calendarButtons}>
+            <Button onPress={() => calendarRef.current?.scrollToMonth(today)}>今日</Button>
+            <Button onPress={() => navigation.navigate('Data')}>全てのデータを表示</Button>
           </View>
-        }
-        <View style={styles.calendarButtons}>
-          <Button onPress={reloadCalendar}>今日</Button>
-          <Button onPress={() => navigation.navigate('Data')}>全てのデータを表示</Button>
         </View>
-      </View>
-      <View style={styles.sectionContainer}>
-        <List.Section style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
-          <List.Item title="今日のテスト" onPress={() => navigation.navigate('Diagnose01')} left={() => <List.Icon icon="stethoscope" color={theme.colors.dynamic.secondary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={[styles.iconList, styles.bb1, {borderBottomColor: theme.colors.dynamic.outlineVariant}]} />
-          <List.Item title="練習モード（記録なし）" onPress={() => navigation.navigate('Training01')} left={() => <List.Icon icon="dumbbell" color={theme.colors.dynamic.tertiary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={styles.iconList} />
-        </List.Section>
-        <Card onPress={() => navigation.navigate('About')} style={[styles.mt10, {backgroundColor: theme.colors.primaryContainer}]}>
-          <Card.Content style={styles.mt10}>
-            <Text variant="titleLarge">はじめに</Text>
-            <Text variant="bodyMedium">アプリの詳細情報と、顔面神経麻痺という病気について学びます。</Text>
-          </Card.Content>
-          <Card.Content style={styles.cardCover}>
-            <AdventureImage style={{width: '100%', height: 180, objectFit: 'contain',}} />
-          </Card.Content>
-        </Card>
-      </View>
+      </SafeAreaView>
+      <SafeAreaView edges={['left', 'right']}>
+        <View style={styles.sectionContainer}>
+          <List.Section style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
+            <List.Item title="今日のテスト" onPress={() => navigation.navigate('Diagnose01')} left={() => <List.Icon icon="stethoscope" color={theme.colors.dynamic.secondary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={[styles.iconList, styles.bb1, {borderBottomColor: theme.colors.dynamic.outlineVariant}]} />
+            <List.Item title="練習モード（記録なし）" onPress={() => navigation.navigate('Training01')} left={() => <List.Icon icon="dumbbell" color={theme.colors.dynamic.tertiary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={styles.iconList} />
+          </List.Section>
+          <Card onPress={() => navigation.navigate('About')} style={[styles.mt10, {backgroundColor: theme.colors.primaryContainer}]}>
+            <Card.Content style={styles.mt10}>
+              <Text variant="titleLarge">はじめに</Text>
+              <Text variant="bodyMedium">アプリの詳細情報と、顔面神経麻痺という病気について学びます。</Text>
+            </Card.Content>
+            <Card.Content style={styles.cardCover}>
+              <AdventureImage style={{width: '100%', height: 180, objectFit: 'contain',}} />
+            </Card.Content>
+          </Card>
+        </View>
+      </SafeAreaView>
       <StatusBar style="auto" />
     </ScreenScrollView>
   );
