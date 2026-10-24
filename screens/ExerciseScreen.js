@@ -4,15 +4,20 @@ import { View, Image, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, Button, IconButton, Text } from 'react-native-paper';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import styles from '../../components/DiagnoseStyle';
+import styles from '../components/DiagnoseStyle';
+import { exercises } from '../constants/exercises';
 
-const Diagnose03Screen = ({ route, navigation }) => {
+const ExerciseScreen = ({ route, navigation }) => {
   const theme = useTheme();
-  // console.log(route);
+  const mode = route.name.startsWith('Diagnose') ? 'Diagnose' : 'Training';
+  const exerciseIndex = exercises.findIndex(item => `${mode}${item.number}` === route.name);
+  const exercise = exercises[exerciseIndex];
+  const nextExercise = exercises[exerciseIndex + 1];
+  const isDiagnose = mode === 'Diagnose';
   const [hasPermission, setHasPermission] = useState(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [permission, requestPermission] = useCameraPermissions();
+  const [, requestPermission] = useCameraPermissions();
 
   const getPermission = async () => {
     const result = await requestPermission();
@@ -21,26 +26,30 @@ const Diagnose03Screen = ({ route, navigation }) => {
 
   const pauseCamera = () => {
     setIsPaused(prevState => !prevState);
-    console.log('isPaused is', !isPaused);
   };
 
   const openCamera = () => {
     if (isCameraOpen) {
       setIsCameraOpen(false);
-      console.log('isCameraOpen is', isCameraOpen);
     } else {
       getPermission();
       setIsCameraOpen(true);
-      console.log('isCameraOpen is', isCameraOpen);
     }
   };
 
-  const addParams = (score) => {
-    const params = { ...route.params };
+  const goNext = (score) => {
     setIsCameraOpen(false);
-    params.karui_heigan = score;
-    navigation.navigate('Diagnose04', params)
-  }
+    const nextRoute = nextExercise
+      ? `${mode}${nextExercise.number}`
+      : isDiagnose ? 'DiagnoseResult' : 'TrainingComplete';
+
+    if (isDiagnose) {
+      const previousScores = exerciseIndex === 0 ? {} : route.params;
+      navigation.navigate(nextRoute, { ...previousScores, [exercise.key]: score });
+    } else {
+      navigation.navigate(nextRoute);
+    }
+  };
 
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}>
@@ -55,22 +64,26 @@ const Diagnose03Screen = ({ route, navigation }) => {
             <Text style={styles.cameraPauseText}>{isPaused ? '映像をタップして再開' : '映像をタップして一時停止'}</Text>
           </Pressable>
         ) : (
-          <Image source={require('../../assets/images/03_karui-heigan.png')} style={styles.exampleImage} />
+          <Image source={exercise.image} style={styles.exampleImage} />
         )}
         <IconButton icon={isCameraOpen ? 'close' : 'camera'} mode={isCameraOpen ? 'contained-tonal' : 'contained'} style={styles.cameraButton} onPress={openCamera} />
       </View>
       <View style={styles.inputContainer}>
         <View>
           <View style={styles.progress}>
-            <Text variant="displayLarge" style={{color: theme.colors.dynamic.primary}}>03</Text>
-            <Text variant="labelMedium" style={{color: theme.colors.dynamic.secondary}}> / 10</Text>
+            <Text variant="displayLarge" style={{color: theme.colors.dynamic.primary}}>{exercise.number}</Text>
+            <Text variant="labelMedium" style={{color: theme.colors.dynamic.secondary}}> / {exercises.length}</Text>
           </View>
-          <Text variant="bodyMedium">軽く目をつぶってみてください。</Text>
+          {exercise.instructions.map(instruction => (
+            <Text key={instruction} variant="bodyMedium">{instruction}</Text>
+          ))}
         </View>
         <View>
-          <Button mode="contained" style={styles.inputButton} onPress={() => addParams(4)}>動く</Button>
-          <Button mode="contained" style={styles.inputButton} onPress={() => addParams(2)}>少し動く</Button>
-          <Button mode="contained" style={styles.inputButton} onPress={() => addParams(0)}>動かない</Button>
+          {isDiagnose ? exercise.scoreOptions.map(({ score, label }) => (
+            <Button key={score} mode="contained" style={styles.inputButton} onPress={() => goNext(score)}>{label}</Button>
+          )) : (
+            <Button mode="contained-tonal" style={styles.inputButton} onPress={() => goNext()}>次へ</Button>
+          )}
         </View>
       </View>
       <StatusBar style="auto" />
@@ -78,4 +91,4 @@ const Diagnose03Screen = ({ route, navigation }) => {
   );
 };
 
-export default Diagnose03Screen;
+export default ExerciseScreen;

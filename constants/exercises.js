@@ -1,0 +1,98 @@
+const movementScoreOptions = [
+  { score: 4, label: '動く' },
+  { score: 2, label: '少し動く' },
+  { score: 0, label: '動かない' },
+];
+
+export const exercises = [
+  {
+    number: '01',
+    key: 'ansei',
+    title: '安静時非対称',
+    image: require('../assets/images/01_ansei.png'),
+    instructions: ['まず、顔を動かさない状態で左右対称になっているかを確認します。'],
+    scoreOptions: [
+      { score: 4, label: 'ほぼ正常' },
+      { score: 2, label: '少し非対称' },
+      { score: 0, label: 'かなり非対称' },
+    ],
+  },
+  {
+    number: '02',
+    key: 'hitai',
+    title: '額のしわ寄せ',
+    image: require('../assets/images/02_hitai.png'),
+    instructions: ['眉毛をぐっと上げてみてください。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '03',
+    key: 'karui_heigan',
+    title: '軽い閉眼',
+    image: require('../assets/images/03_karui-heigan.png'),
+    instructions: ['軽く目をつぶってみてください。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '04',
+    key: 'tsuyoi_heigan',
+    title: '強い閉眼',
+    image: require('../assets/images/04_tsuyoi-heigan.png'),
+    instructions: ['ぎゅっと強く目をつぶってみてください。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '05',
+    key: 'katame',
+    title: '片目つぶり',
+    image: require('../assets/images/05_katame.png'),
+    instructions: [
+      '動かしづらい方の目でウインクしてみてください。',
+      '難しいと思いますのでできなくても大丈夫です。',
+    ],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '06',
+    key: 'biyoku',
+    title: '鼻翼を動かす',
+    image: require('../assets/images/06_biyoku.png'),
+    instructions: ['匂いを嗅ぐように鼻を動かしてみてください。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '07',
+    key: 'hoho',
+    title: '頬を膨らます',
+    image: require('../assets/images/07_hoho.png'),
+    instructions: [
+      '動かしずらい方の頬を膨らませる時、空気は漏れますか？',
+      '反対側の頬も膨らませられますか？',
+    ],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '08',
+    key: 'eee',
+    title: 'イーと歯を見せる',
+    image: require('../assets/images/08_eee.png'),
+    instructions: ['口の動きが左右対称か確認します。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '09',
+    key: 'kuchibue',
+    title: '口笛',
+    image: require('../assets/images/09_kuchibue.png'),
+    instructions: ['口笛を吹くように口を尖らせます。'],
+    scoreOptions: movementScoreOptions,
+  },
+  {
+    number: '10',
+    key: 'henoji',
+    title: '口をへの字に曲げる',
+    image: require('../assets/images/10_henoji.png'),
+    instructions: ['口の動きが左右対称か確認します。'],
+    scoreOptions: movementScoreOptions,
+  },
+];

@@ -2,7 +2,7 @@
 
 調査日：2026-10-25（日本時間）
 
-調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレードに伴うソース・設定の変更を反映した。更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
+調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレードと診断・練習画面の共通化を反映した。SDK更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
 本文はコードから確認できる実装を説明する。アプリの実機動作、外部リンクの内容、医学的な妥当性、ストアの配布状況は検証していない。コードで確認できる注意点と、追加の動作確認が必要な点は区別している。
 
@@ -13,8 +13,8 @@
 - 「練習モード（記録なし）」も同じ10項目を巡回するが、採点・DB保存はしない。
 - カメラはお手本画像と切り替える前面プレビュー。撮影・録画ファイルの保存処理は実装されていない。
 - ホームのカレンダーには、端末のローカル日付ごとの**最高点の記録**を表示する。同日最後の記録や平均点ではない。
-- 画面ごとのJavaScript関数コンポーネントで構成される。SQL、採点、カメラ操作は画面内に直接記述され、共通のサービス層や採点項目の定義ファイルはない。
-- 最初に読む順序は、[App.js](../App.js) → [HomeScreen.js](../screens/HomeScreen.js) → [診断01](../screens/diagnose/01Screen.js)・[診断02](../screens/diagnose/02Screen.js) → [ResultScreen.js](../screens/diagnose/ResultScreen.js) → [DataScreen.js](../screens/data/DataScreen.js)。
+- JavaScript関数コンポーネントで構成される。診断・練習の各10項目は共通の `ExerciseScreen` を使い、項目の定義は `constants/exercises.js` に集約している。SQLは各画面内に直接記述され、共通のサービス層はない。
+- 最初に読む順序は、[App.js](../App.js) → [HomeScreen.js](../screens/HomeScreen.js) → [exercises.js](../constants/exercises.js)・[ExerciseScreen.js](../screens/ExerciseScreen.js) → [ResultScreen.js](../screens/diagnose/ResultScreen.js) → [DataScreen.js](../screens/data/DataScreen.js)。
 
 ## 2. ファイル構成と責務
 
@@ -23,15 +23,17 @@
 | [index.js](../index.js) | `registerRootComponent(App)` によるルート登録 |
 | [App.js](../App.js) | ライト／ダークテーマ、Providerの構成、全画面のNative Stack登録、Androidナビゲーションバーの外観設定、セーフエリアのProvider |
 | [screens/HomeScreen.js](../screens/HomeScreen.js) | 日本語カレンダー、日別最高点の取得、各機能への入口 |
-| [screens/diagnose/](../screens/diagnose/) | `01Screen.js`〜`10Screen.js` の自己評価、結果表示・保存、達成画面 |
-| [screens/training/](../screens/training/) | `01Screen.js`〜`10Screen.js` の練習、完了画面 |
+| [screens/ExerciseScreen.js](../screens/ExerciseScreen.js) | 診断・練習の共通画面。画像・説明・進捗、カメラ操作、診断の回答追加／練習の次画面への遷移 |
+| [constants/exercises.js](../constants/exercises.js) | 10項目の番号・採点キー・タイトル・画像・説明文・採点選択肢 |
+| [screens/diagnose/](../screens/diagnose/) | 結果表示・保存、達成画面 |
+| [screens/training/](../screens/training/) | 練習の完了画面 |
 | [screens/data/DataScreen.js](../screens/data/DataScreen.js) | 記録一覧、JSON入出力、DB全削除 |
 | [screens/data/DetailScreen.js](../screens/data/DetailScreen.js) | 1記録の日時・内訳・合計表示、1件削除 |
 | [screens/AboutScreen.js](../screens/AboutScreen.js) | アプリの説明文・医学関連の説明文・出典、外部リンク、バージョン表示 |
 | [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
 | [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
 | [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面の左右・下端のセーフエリア。ヘッダー側はNative StackとScrollViewの自動調整に任せる |
-| [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | 診断・練習の20画面で共有するレイアウト |
+| [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | `ExerciseScreen` のレイアウト |
 | [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
 | [assets/images/](../assets/images/) | 10項目のお手本PNG |
 | [assets/facial-paralysis-care.icon/](../assets/facial-paralysis-care.icon/) | iOSアイコンの設定・SVG素材 |
@@ -105,7 +107,7 @@ SafeAreaProvider
             └── Native Stack（初期画面：Home）
 ```
 
-画面名は `App.js` の `Stack.Screen` と、各画面の `navigation.navigate` に直接記述されている。
+診断・練習の各10ルートは `App.js` が `exercises` から登録し、タイトルも同じ定義を使う。`ExerciseScreen` は `route.name` からモードと項目を特定し、定義順で次のルートを決める。ルート名は従来の `Diagnose01`〜`Diagnose10`／`Training01`〜`Training10` を維持している。それ以外の画面名は `Stack.Screen` と各画面の `navigation.navigate` に直接記述されている。
 
 ```mermaid
 flowchart TD
@@ -135,13 +137,13 @@ flowchart TD
 | `WebView` | `{ uri }` |
 | その他 | 必須引数なし |
 
-診断02〜10は `route.params` を浅くコピーしてから回答を追加し、次画面に渡す。途中の回答はDBに保存せず、結果画面の保存まで画面遷移パラメーターとして保持する。必須引数の欠落を防ぐ共通バリデーションはない。
+診断01は新しい回答オブジェクトを生成し、診断02〜10は `route.params` を浅くコピーしてから回答を追加し、次画面に渡す。処理は `ExerciseScreen` に共通化している。途中の回答はDBに保存せず、結果画面の保存まで画面遷移パラメーターとして保持する。練習では採点値を渡さない。必須引数の欠落を防ぐ共通バリデーションはない。
 
 通常の完了は `navigation.popToTop()`。達成画面はヘッダー非表示・ジェスチャー無効、練習完了画面はヘッダーの戻るボタン非表示・ジェスチャー無効に設定されている。個別記録の削除後は `goBack()`、インポート成功後は `replace('Data')`。
 
 ## 5. 採点項目と表示ルール
 
-番号は診断・練習双方のファイル名に対応する。キーは画面引数、DB列、JSONのフィールドで共通している。
+番号は `constants/exercises.js` の `number` と診断・練習双方のルート名に対応する。キーは画面引数、DB列、JSONのフィールドで共通している。
 
 | 番号 | 項目 | キー／DB列 | お手本画像（assets/images配下） |
 | --- | --- | --- | --- |
@@ -221,7 +223,7 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 ### カメラ
 
-診断・練習の20画面が、それぞれ `hasPermission`、`isCameraOpen`、`isPaused` のローカルstateを持つ。共通化されているのはスタイルで、カメラ処理のコンポーネントは共通化されていない。
+診断・練習は `ExerciseScreen` のカメラ処理を共有する。各ルートのコンポーネントはそれぞれ `hasPermission`、`isCameraOpen`、`isPaused` のローカルstateを持つため、別の項目・モードに状態を共有しない。
 
 - 初期表示はお手本画像。カメラボタンで `requestPermission()` を呼び、前面の `CameraView` に切り替える。
 - 許可が得られていない間は「カメラへのアクセスを許可してください」と表示する。カメラを開かなくても採点・次画面への移動は可能。
@@ -245,10 +247,10 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 | 変更したい内容 | 確認する場所・関連箇所 |
 | --- | --- |
-| 採点項目・順序・得点 | 診断01〜10、`App.js` の画面登録、結果の `paramsArray`・内訳、DB作成SQL2か所、ホーム・一覧・詳細・達成判定の合計式、JSON入出力、説明画面 |
-| お手本や誘導文 | `assets/images/`、診断と練習の対応する番号の画面。両モードに同じ文章が別々に記述されている |
-| カメラの許可・停止・切り替え | 診断・練習の全20画面。表示サイズは `DiagnoseStyle.js` |
-| テスト／練習のレイアウト | `DiagnoseStyle.js`、各画面のJSX |
+| 採点項目・順序・得点 | `constants/exercises.js`、`ExerciseScreen`、`App.js` の画面登録、結果の `paramsArray`・内訳、DB作成SQL2か所、ホーム・一覧・詳細・達成判定の合計式、JSON入出力、説明画面。項目定義はDBや集計式を自動変更しない |
+| お手本や誘導文 | `assets/images/`、`constants/exercises.js`。両モードが同じ定義を使う |
+| カメラの許可・停止・切り替え | `ExerciseScreen`。表示サイズは `DiagnoseStyle.js` |
+| テスト／練習のレイアウト | `DiagnoseStyle.js`、`ExerciseScreen` のJSX |
 | カレンダー表示・日別集計 | `HomeScreen` のSQL、`dayComponent`、locale設定、再マウント処理 |
 | DB・バックアップ | `App.js` のProvider、`ResultScreen`、データ画面2つ、`HomeScreen` のSQL |
 | 20点／40点の達成表示 | `ResultScreen.saveData`、`CongratulationScreen`、`PerfectImage`／`YouDidItImage` |
@@ -273,6 +275,8 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 調査時点で `test`・`lint`・型チェックのnpmスクリプトはない。追跡対象にはテストファイル、ESLint／Prettier／TypeScriptの設定、`.github` のCI設定もない。既存の自動検証がある前提で作業を進めない。
 
 SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本番バンドル、両OSのprebuildを検証した。Expo DoctorはCocoaPods未導入の項目が残る。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、端末でのバックアップの往復は未実施。詳細は [アップグレード記録](SDK58_UPGRADE.md) を参照する。
+
+2026-10-25の診断・練習画面の共通化では、変更前の20画面と共通画面の表示内容、診断30通り・練習10通りの遷移、全ルートの登録名・順序・タイトル・オプションが一致することをモックで確認した。診断10項目の回答の受け渡し（合計0・20・40点）、回答の変更、既存引数を変更しないこと、カメラの許可・拒否・開閉・停止・再開・次画面移動前の閉鎖もモックで確認した。iOS・Androidの本番Hermesバンドル生成と `git diff --check` は成功した。検証スクリプトと生成物は `/private/tmp/facial-paralysis-care-screen-refactor/` に置いた。端末上の表示・カメラ操作やSQLite保存の実動作は未検証。
 
 機能を変更した場合は、変更範囲に応じて以下を手動確認する。
 
