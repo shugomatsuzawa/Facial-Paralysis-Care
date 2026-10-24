@@ -1,0 +1,288 @@
+# 顔面神経麻痺ケア：エージェント向けコンテキスト
+
+調査日：2026-10-24（日本時間）
+
+調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` の追跡対象ソース・設定。起動エントリーの解決のみ、作業環境にあるExpoの実装でも確認した。
+
+本文はコードから確認できる実装を説明する。アプリの実機動作、外部リンクの内容、医学的な妥当性、ストアの配布状況は今回検証していない。コードで確認できる注意点と、追加の動作確認が必要な点は区別している。
+
+## 1. 最初に把握すること
+
+- Expo／React Native製の日本語アプリ。READMEでは、40点法（柳原法）を参考に、患者が自宅でリハビリの進捗を記録することを目的としている。
+- 「今日のテスト」は10項目を各 `0 / 2 / 4` 点で自己評価し、結果画面の「保存」で端末内SQLiteに記録する。画像解析による自動採点は実装されていない。
+- 「練習モード（記録なし）」も同じ10項目を巡回するが、採点・DB保存はしない。
+- カメラはお手本画像と切り替える前面プレビュー。撮影・録画ファイルの保存処理は実装されていない。
+- ホームのカレンダーには、端末のローカル日付ごとの**最高点の記録**を表示する。同日最後の記録や平均点ではない。
+- 画面ごとのJavaScript関数コンポーネントで構成される。SQL、採点、カメラ操作は画面内に直接記述され、共通のサービス層や採点項目の定義ファイルはない。
+- 最初に読む順序は、[App.js](../App.js) → [HomeScreen.js](../screens/HomeScreen.js) → [診断01](../screens/diagnose/01Screen.js)・[診断02](../screens/diagnose/02Screen.js) → [ResultScreen.js](../screens/diagnose/ResultScreen.js) → [DataScreen.js](../screens/data/DataScreen.js)。
+
+## 2. ファイル構成と責務
+
+| 場所 | 責務 |
+| --- | --- |
+| [index.js](../index.js) | `registerRootComponent(App)` によるルート登録 |
+| [App.js](../App.js) | ライト／ダークテーマ、Providerの構成、全画面のNative Stack登録、Androidナビゲーションバーの色設定 |
+| [screens/HomeScreen.js](../screens/HomeScreen.js) | 日本語カレンダー、日別最高点の取得、各機能への入口 |
+| [screens/diagnose/](../screens/diagnose/) | `01Screen.js`〜`10Screen.js` の自己評価、結果表示・保存、達成画面 |
+| [screens/training/](../screens/training/) | `01Screen.js`〜`10Screen.js` の練習、完了画面 |
+| [screens/data/DataScreen.js](../screens/data/DataScreen.js) | 記録一覧、JSON入出力、DB全削除 |
+| [screens/data/DetailScreen.js](../screens/data/DetailScreen.js) | 1記録の日時・内訳・合計表示、1件削除 |
+| [screens/AboutScreen.js](../screens/AboutScreen.js) | アプリの説明文・医学関連の説明文・出典、外部リンク、バージョン表示 |
+| [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
+| [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
+| [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | 診断・練習の20画面で共有するレイアウト |
+| [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
+| [assets/images/](../assets/images/) | 10項目のお手本PNG |
+| [assets/facial-paralysis-care.icon/](../assets/facial-paralysis-care.icon/) | iOSアイコンの設定・SVG素材 |
+| [languages/ja.json](../languages/ja.json) | `app.json` の日本語locale参照先。ただし調査時点では0バイト |
+| [package.json](../package.json)・[package-lock.json](../package-lock.json) | npmスクリプト、依存関係と固定された解決結果 |
+| [app.json](../app.json)・[eas.json](../eas.json) | Expoアプリ設定、EASビルドプロファイル |
+| [babel.config.js](../babel.config.js)・[metro.config.js](../metro.config.js) | Babelは `babel-preset-expo`、MetroはExpo標準設定に `db` アセット拡張子を追加 |
+| [LICENCE.md](../LICENCE.md) | LGPL 2.1の本文 |
+
+`ios/`、`android/`、`node_modules/`、`.expo/` は [.gitignore](../.gitignore) の対象。ネイティブプロジェクトはGitの追跡対象に含まれていない。ローカルに生成済みのディレクトリがあるかどうかと区別する。
+
+## 3. 技術構成と起動
+
+下表は `package.json` の指定と `package-lock.json` の解決結果。作業環境にインストールされた全依存の一致や、最新版であることを示すものではない。
+
+| ライブラリ | package.jsonの指定 | ロックファイルのバージョン | 用途 |
+| --- | --- | --- | --- |
+| Expo | `^54.0.0` | `54.0.10` | アプリ開発・ネイティブ機能 |
+| React | `19.1.0` | `19.1.0` | UI |
+| React Native | `0.81.4` | `0.81.4` | ネイティブUI |
+| React Navigation native | `^7.1.26` | `7.1.26` | 画面遷移。Stackは `@react-navigation/native-stack` |
+| React Native Paper | `^5.5.2` | `5.14.5` | Material Design 3のUI・テーマ・Dialog |
+| expo-camera | `~17.0.8` | `17.0.8` | 前面カメラプレビュー |
+| expo-sqlite | `~16.0.8` | `16.0.8` | 端末内の記録保存 |
+
+カレンダーは `react-native-calendars`、SVGは `react-native-svg`、アプリ内Web表示は `react-native-webview` を使用する。JSON入出力は `expo-document-picker`、`expo-file-system/legacy`、`expo-sharing` を使用する。
+
+### 開発コマンド
+
+リポジトリルートで依存関係をロックファイルからインストールする場合：
+
+```sh
+npm ci
+```
+
+| コマンド | 定義されている処理 |
+| --- | --- |
+| `npm start` | `expo start --dev-client`：開発クライアント向けサーバー |
+| `npm run ios` | `expo run:ios`：iOSのローカル実行 |
+| `npm run android` | `expo run:android`：Androidのローカル実行 |
+| `npm run web` | `expo start --web`：Web向け起動 |
+
+Node.jsの `engines`、`packageManager`、`.nvmrc`、`.node-version` によるバージョン指定はない。必要なNode.js・ネイティブ開発環境を決める際は、利用する依存関係と実行環境を確認する。今回、上記のインストール・起動・ビルドは実行していない。
+
+既存READMEの起動例は `npx expo start` とExpo Goのバッジだが、npmの `start` は `--dev-client` 付き。両者の記載に差があり、今回Expo Goでの互換性は確認していない。Web用スクリプトはあるが、`react-dom`・`react-native-web` は直接依存に記載されておらず、Web動作も未確認。
+
+`package.json` に `main` の指定はない。調査環境の `@expo/config/paths.resolveEntryPoint` では、iOS・Android・Webともルートの `index.js` に解決されることを確認した。
+
+### アプリ・ビルド設定
+
+- アプリ表示名は「顔面神経麻痺ケア」、slugは `facial-paralysis-care`。`package.json`・`app.json` のバージョンは `1.2.0`。
+- `app.json` は縦向き固定、外観はOSに合わせて自動切り替え。iOSはタブレット対応・全画面必須・前面カメラのデバイス要件を設定している。
+- iOSのbundle identifierは `com.shugomatsuzawa`、build numberは `1.2.001`。Androidのpackageは `com.shugomatsuzawa.FacialParalysisCare`、version codeは `7`、権限に `CAMERA` を記載している。
+- `AboutScreen` の表示バージョン・ビルド番号は `app.json` から取得する。
+- `eas.json` のプロファイルは `development`（開発クライアント・内部配布）、`preview`（内部配布）、`production`。いずれもiOSのresource classは `m-medium`。`submit.production` は空オブジェクト。
+- EASのowner・project IDは `app.json` にある。これらの設定値だけではアカウント権限、署名情報、実際の配布手順は判断できない。
+- `react-native-safe-area-context` のoverrideと、Expo installによる `react-native-reanimated@~4.0.1` のチェック除外が `package.json` にある。変更の経緯はコード内に記載されていない。
+
+## 4. Providerと画面遷移
+
+`App.js` は以下の順で全画面を包む。DB接続は `SQLiteProvider`、テーマはPaperとNavigationの両方に渡される。
+
+```text
+PaperProvider
+└── SQLiteProvider(databaseName="FacialParalysisCare.db")
+    └── NavigationContainer
+        └── Native Stack（初期画面：Home）
+```
+
+画面名は `App.js` の `Stack.Screen` と、各画面の `navigation.navigate` に直接記述されている。
+
+```mermaid
+flowchart TD
+  Home["Home：概要・カレンダー"] --> D["Diagnose01 → … → Diagnose10"]
+  D --> R["DiagnoseResult：結果"]
+  R -->|保存・通常| Home
+  R -->|保存・初達成条件に合致| C["DiagnoseCongratulation"]
+  C -->|完了| Home
+  Home --> T["Training01 → … → Training10"]
+  T --> TC["TrainingComplete"]
+  TC -->|完了| Home
+  Home --> Data["Data：全記録"]
+  Home -->|カレンダーの記録| Detail["DataDetail"]
+  Data --> Detail
+  Home --> About["About"]
+  About --> Ack["Acknowledgements"]
+  About --> Web["WebView：プライバシーポリシー"]
+```
+
+| ルート | 引数 |
+| --- | --- |
+| `Diagnose01` | 不要。最初の回答から `{ ansei: score }` を生成 |
+| `Diagnose02`〜`Diagnose10` | それまでの採点値を持つ `route.params` |
+| `DiagnoseResult` | 10項目すべての採点値 |
+| `DiagnoseCongratulation` | `{ isFirst: '20' }` または `{ isFirst: '40' }`。文字列を渡し、表示側では緩い等価比較を使用 |
+| `DataDetail` | `{ id }`。SQLiteの `rowid` |
+| `WebView` | `{ uri }` |
+| その他 | 必須引数なし |
+
+診断02〜10は `const params = route.params` に直接フィールドを追加して次画面に渡す。途中の回答はDBに保存せず、結果画面の保存まで画面遷移パラメーターとして保持する。必須引数の欠落を防ぐ共通バリデーションはない。
+
+通常の完了は `navigation.popToTop()`。達成画面はヘッダー非表示・ジェスチャー無効、練習完了画面はヘッダーの戻るボタン非表示・ジェスチャー無効に設定されている。個別記録の削除後は `goBack()`、インポート成功後は `replace('Data')`。
+
+## 5. 採点項目と表示ルール
+
+番号は診断・練習双方のファイル名に対応する。キーは画面引数、DB列、JSONのフィールドで共通している。
+
+| 番号 | 項目 | キー／DB列 | お手本画像（assets/images配下） |
+| --- | --- | --- | --- |
+| 01 | 安静時非対称 | `ansei` | `01_ansei.png` |
+| 02 | 額のしわ寄せ | `hitai` | `02_hitai.png` |
+| 03 | 軽い閉眼 | `karui_heigan` | `03_karui-heigan.png` |
+| 04 | 強い閉眼 | `tsuyoi_heigan` | `04_tsuyoi-heigan.png` |
+| 05 | 片目つぶり | `katame` | `05_katame.png` |
+| 06 | 鼻翼を動かす | `biyoku` | `06_biyoku.png` |
+| 07 | 頬を膨らます | `hoho` | `07_hoho.png` |
+| 08 | イーと歯を見せる | `eee` | `08_eee.png` |
+| 09 | 口笛 | `kuchibue` | `09_kuchibue.png` |
+| 10 | 口をへの字に曲げる | `henoji` | `10_henoji.png` |
+
+- 01の選択肢は「ほぼ正常」4点、「少し非対称」2点、「かなり非対称」0点。
+- 02〜10は「動く」4点、「少し動く」2点、「動かない」0点。
+- 合計は10項目の単純和で通常 `0〜40` 点。`ResultScreen` は配列の `reduce`、各記録表示のSQLは列同士の加算を使用する。DBに合計列はない。
+- 結果画面のProgressBarには `合計 / 40` を渡す。
+- ホームのバッジは40点以上が金、20点以上40点未満が銀、それ未満がprimary色。記録のない日は空のバッジ。記録一覧の行の左端も40点以上が金、20点以上が銀になる。
+
+### 達成画面の条件
+
+`ResultScreen.saveData` は**保存した後**に履歴件数を数える。現在の得点が20点以上の場合、次の順で分岐する。
+
+1. 全記録が2件以上、40点以上の記録が1件以下、今回40点以上 → `isFirst: '40'`。
+2. 上記に該当せず、全記録が2件以上、20点以上の記録が1件以下、今回20点以上 → `isFirst: '20'`。
+3. それ以外 → ホームへ戻る。今回20点未満の場合もホームへ戻る。
+
+初回の記録では、20点・40点に到達しても達成画面は出ない。達成済みフラグを別保存せず、インポート・削除も含む現在の全履歴から判定する。
+
+## 6. データモデルと読み書き
+
+DB名は `FacialParalysisCare.db`、アプリが操作するテーブルは `health_data`。作成SQLは [ResultScreen.js](../screens/diagnose/ResultScreen.js) と [DataScreen.js](../screens/data/DataScreen.js) に重複している。
+
+```sql
+CREATE TABLE IF NOT EXISTS health_data(
+  created_at INTEGER UNIQUE NOT NULL DEFAULT (strftime('%s','now')),
+  ansei INTEGER,
+  hitai INTEGER,
+  karui_heigan INTEGER,
+  tsuyoi_heigan INTEGER,
+  katame INTEGER,
+  biyoku INTEGER,
+  hoho INTEGER,
+  eee INTEGER,
+  kuchibue INTEGER,
+  henoji INTEGER
+);
+```
+
+- `created_at` はUnix時刻の秒単位。通常の保存では省略し、DBのデフォルト値を使う。インポートではファイルの値を指定する。
+- 明示的な主キー列はなく、画面上の `id` は `rowid AS id`。バックアップには `rowid` を出力せず、再取り込み後に同じ `id` になる保証はない。
+- 採点列に `NOT NULL` や値域の `CHECK` 制約はない。UIの選択肢とDBが受け入れる値の範囲を区別する。
+- 起動時のテーブル作成・DBバージョン管理・マイグレーション処理はない。保存またはインポートで初めて `CREATE TABLE IF NOT EXISTS` を実行する。
+- ホーム・一覧・詳細は `useFocusEffect` で再取得する。ホームと一覧は取得失敗時にログを出して空配列にし、詳細はエラーダイアログも開く。
+
+| 操作 | 実装 |
+| --- | --- |
+| 診断の保存 | 10項目を `INSERT`。`created_at` の衝突を無視する指定はない |
+| ホームのカレンダー | `date(created_at, 'unixepoch', 'localtime')` ごとに `row_number()` を付け、合計降順の1件を選ぶ。同点時の優先順位は指定していない |
+| 全記録一覧 | `created_at DESC`。表示日時はローカル時刻の月日・時分 |
+| 詳細表示 | `rowid = ?` で1件取得。年月日・時分秒、各項目、合計を表示 |
+| 1件削除 | `DELETE FROM health_data WHERE rowid = ?`。削除確認ダイアログはない |
+| 全削除 | 確認ダイアログの後、`db.closeAsync()` → `deleteDatabaseAsync('FacialParalysisCare.db')` → ホームへ戻る |
+
+### JSONバックアップ
+
+エクスポートは `SELECT * FROM health_data` の結果配列をそのまま `JSON.stringify` する。各要素は `created_at` と10個の採点列を持つ。バージョン情報などのラッパー、合計、画面上の `id`、整形済み日時は含まない。取得順の `ORDER BY` はない。
+
+処理は `FileSystem.cacheDirectory` に `FacialParalysisCare_` で始まる日時付きの `.json` をUTF-8で作成 → `Sharing.shareAsync`（`application/json`）→ 一時ファイル削除、の順。
+
+インポートはDocumentPickerでJSONを1件選択 → 読み込み・`JSON.parse` → テーブル作成 → `withTransactionAsync` 内で各要素を挿入、の順。`ON CONFLICT(created_at) DO NOTHING` により、同じ秒の既存レコードがあれば値を上書きせず追加を見送る。成功後は一覧を置き換えて再表示し、選択URIに対して `FileSystem.deleteAsync` を呼ぶ。
+
+JSONのトップレベルが配列か、項目が揃うか、各値が整数の `0 / 2 / 4` かを事前検証する処理はない。入出力形式やDBを変更する際は、既存バックアップとの互換性と、作成SQLが2か所にあることを確認する。
+
+## 7. カメラ・テーマ・外部ページ
+
+### カメラ
+
+診断・練習の20画面が、それぞれ `hasPermission`、`isCameraOpen`、`isPaused` のローカルstateを持つ。共通化されているのはスタイルで、カメラ処理のコンポーネントは共通化されていない。
+
+- 初期表示はお手本画像。カメラボタンで `requestPermission()` を呼び、前面の `CameraView` に切り替える。
+- 許可が得られていない間は「カメラへのアクセスを許可してください」と表示する。カメラを開かなくても採点・次画面への移動は可能。
+- プレビューのタップで `isPaused` を反転し、`CameraView` の `active={!isPaused}` に渡す。各OSでの停止・再開の見え方は今回未確認。
+- 次画面への移動前に `isCameraOpen` をfalseにする。
+- [DiagnoseStyle.js](../components/DiagnoseStyle.js) の入力領域は高さ320で固定。レイアウト変更時は診断・練習双方への影響がある。
+
+### テーマとカレンダー
+
+`App.js` でPaperの `MD3LightTheme`／`MD3DarkTheme` とReact Navigationのテーマを `adaptNavigationTheme` で組み合わせ、独自パレットを上書きする。
+
+画面は `theme.colors.primary` などの通常の色と、独自の `theme.colors.dynamic.*` の両方を使う。iOSのdynamic色は `DynamicColorIOS`、それ以外は現在の外観に対応した色の集合。金・銀のバッジ色も独自定義されている。
+
+ホームはカレンダーの日本語localeを登録し、横スクロール・月単位ページング・未来日を `maxDate` で制限する。「今日」ボタン、サイズ変更、iOS以外の外観変更では、一時非表示とkey更新でカレンダーを再マウントする。
+
+### 外部ページ
+
+`AboutScreen` と `AcknowledgementsScreen` の外部リンクは `expo-linking` の `canOpenURL`／`openURL` を使用する。プライバシーポリシーは `WebView` ルートにURIを渡してアプリ内で表示する。記録データを独自APIへ送信する処理やクラウド同期処理は、調査対象のアプリコードにはない。
+
+## 8. 変更内容から探す場所
+
+| 変更したい内容 | 確認する場所・関連箇所 |
+| --- | --- |
+| 採点項目・順序・得点 | 診断01〜10、`App.js` の画面登録、結果の `paramsArray`・内訳、DB作成SQL2か所、ホーム・一覧・詳細・達成判定の合計式、JSON入出力、説明画面 |
+| お手本や誘導文 | `assets/images/`、診断と練習の対応する番号の画面。両モードに同じ文章が別々に記述されている |
+| カメラの許可・停止・切り替え | 診断・練習の全20画面。表示サイズは `DiagnoseStyle.js` |
+| テスト／練習のレイアウト | `DiagnoseStyle.js`、各画面のJSX |
+| カレンダー表示・日別集計 | `HomeScreen` のSQL、`dayComponent`、locale設定、再マウント処理 |
+| DB・バックアップ | `App.js` のProvider、`ResultScreen`、データ画面2つ、`HomeScreen` のSQL |
+| 20点／40点の達成表示 | `ResultScreen.saveData`、`CongratulationScreen`、`PerfectImage`／`YouDidItImage` |
+| 色・ダークモード | `App.js` の通常色・dynamic色、各画面の参照先、カレンダーの再描画 |
+| 説明文・出典・外部リンク | `AboutScreen`、`AcknowledgementsScreen`、`WebViewScreen` |
+| バージョン・アイコン・配布設定 | `package.json`、`package-lock.json`、`app.json`、`eas.json`、`assets/` |
+
+## 9. コードで確認できる注意点
+
+以下は調査時点の実装であり、このドキュメント作成では修正していない。動作上の影響を再現確認したものではない。
+
+| 確認できる事実 | 次の作業で確認すること |
+| --- | --- |
+| 新規DBのテーブル作成は保存／インポート時のみ | 初回起動でホーム・一覧の取得失敗が空表示として扱われること |
+| 保存時刻は秒単位のUNIQUE値で、保存ボタンに処理中の無効化がない | 連続保存時の制約エラーと、その後の操作 |
+| 全削除はProviderから取得したDBを閉じるが、Providerの再マウント・再接続処理はない | 全削除直後にテスト保存・一覧表示・インポートを再利用できるか |
+| インポートには値の事前検証がなく、ファイル選択・読み込み・削除の一部は内側の `try` の外にある | 不正データとファイル操作失敗の扱い、選択URIの削除対象 |
+| 診断02〜10は受け取ったパラメーターを直接変更する | 戻って回答し直す場合の値の引き継ぎ |
+| iOS以外では `Appearance.addChangeListener` をホームのレンダー中に登録し、解除していない | 再レンダーを重ねた場合の購読数とカレンダー再描画 |
+| ホームは `theme.colors.dynamic.onBadgeGold`／`onBadgeSilver` を参照するが、iOSでは対応色が `theme.colors` 直下だけに定義されている | iOSの金・銀バッジの文字色 |
+| `AboutScreen`・`AcknowledgementsScreen` は `Alert.alert` を呼ぶが `Alert` をimportしていない | 外部URLを開けない分岐の動作 |
+| `app.json` から参照される `languages/ja.json` は空ファイル | locale設定を読み込むビルド処理での扱い |
+| `package-lock.json` のルートバージョンは `1.0.0`、`package.json` は `1.2.0`。依存関係の指定は一致 | 次回バージョン更新時のメタデータ整合 |
+
+## 10. 検証方法と未確認事項
+
+調査時点で `test`・`lint`・型チェックのnpmスクリプトはない。追跡対象にはテストファイル、ESLint／Prettier／TypeScriptの設定、`.github` のCI設定もない。既存の自動検証がある前提で作業を進めない。
+
+このドキュメントの作成では、ソース・設定の読み取りと照合、Expoの起動エントリー解決を行った。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、バックアップの往復は未実施。
+
+機能を変更した場合は、変更範囲に応じて以下を手動確認する。
+
+1. 初回起動・データなしの表示。診断を途中で戻り、回答し直して、結果の内訳と合計が一致すること。
+2. `0 / 2 / 4` の採点、保存後のホーム・一覧・詳細。同日複数件ではカレンダーが最高点の記録を開くこと。
+3. カメラの許可・拒否、開閉、停止・再開、表示中の画面移動。iOS／Androidで変更対象を確認する。
+4. 練習10項目の完走と、記録が増えないこと。
+5. 初回記録と2件目以降を分けて、20点・40点初達成の条件を確認する。
+6. エクスポート→インポートで日時と10項目が維持され、同じファイルを再度取り込んでも重複追加されないこと。不正なJSONの扱いも確認する。
+7. 個別削除・全削除・全削除後の再保存／再インポート。データの削除確認は検証用データで行う。
+8. ライト／ダークの切り替え、カレンダー再表示、画面サイズ変更、外部リンク・プライバシーポリシーの表示。
+
+医療説明文の内容、医学的根拠の更新、ストア公開・EAS署名などはソースの記載だけでは確認できない。そうした変更が必要な場合は、根拠資料や担当者の確認を得てから扱う。
