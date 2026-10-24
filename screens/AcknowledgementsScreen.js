@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { StyleSheet, SafeAreaView, ScrollView, Pressable } from 'react-native';
+import { StyleSheet, Pressable, View, Alert } from 'react-native';
+import ScreenScrollView from '../components/ScreenScrollView';
 import { useTheme, Text } from 'react-native-paper';
 import * as Linking from 'expo-linking';
 
@@ -22,12 +23,12 @@ const AcknowledgementsScreen = ({ navigation }) => {
   };
 
   return (
-    <ScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
-      <SafeAreaView style={styles.sectionContainer}>
+    <ScreenScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">Acknowledgements</Text>
         <Text variant="bodyMedium">This application makes use of the following third party libraries:</Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -40,8 +41,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native</Text>
         <Text variant="bodyMedium">Copyright (c) 2015-present, Facebook, Inc.</Text>
         <Pressable onPress={() => openBrowser('https://creativecommons.org/licenses/by/4.0/')}>
@@ -226,8 +227,8 @@ Notwithstanding, Creative Commons may elect to apply one of its public licenses 
 
 Creative Commons may be contacted at creativecommons.org.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native MaskedView</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -240,8 +241,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native WebView</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -254,8 +255,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">Expo</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -268,8 +269,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">@react-navigation/native</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -282,8 +283,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">@react-navigation/native-stack</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -296,8 +297,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native Gesture Handler</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -310,8 +311,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native Reanimated</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -324,8 +325,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native Screens</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -338,8 +339,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native SVG</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -352,8 +353,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native Paper</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -366,8 +367,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">react-native-safe-area-context</Text>
         <Text variant="bodyMedium">
           {`MIT License
@@ -380,8 +381,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="titleMedium">React Native Calendars</Text>
         <Text variant="bodyMedium">
           {`The MIT License (MIT)
@@ -394,12 +395,12 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.`}
         </Text>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <Text variant="bodyMedium">04-24-2023</Text>
-      </SafeAreaView>
+      </View>
       <StatusBar style="auto" />
-    </ScrollView>
+    </ScreenScrollView>
   );
 };
 

@@ -10,21 +10,31 @@
 ソース構成、画面遷移、採点・SQLite保存・JSON入出力の仕様、変更時の確認箇所は [コンテキストドキュメント](docs/CONTEXT.md) を参照してください。エージェント向けの作業ルールは [AGENTS.md](AGENTS.md) にまとめています。
 
 ## ローカルで実行する
-1. node.jsおよびnpm等のパッケージマネージャーをインストールします。
-1. 次のコマンドを実行して、リポジトリをクローンします。
-    ```sh
-    git clone git@github.com:shugomatsuzawa/Facial-Paralysis-Care.git; cd ./Facial-Paralysis-Care
-    ```
-1. 次のコマンドを実行して、依存関係をインストールします。
-    ```sh
-    npm install
-    ```
-1. 次のコマンドを実行して、サーバーを起動します。
-    ```sh
-    npx expo start
-    ```
-Expoについてご不明な点がある場合は、[Expoのドキュメント](https://docs.expo.dev)ご覧ください。  
-[![runs with Expo Go](https://img.shields.io/badge/Runs%20with%20Expo%20Go-4630EB.svg?style=flat-square&logo=EXPO&labelColor=f3f3f3&logoColor=000)](https://expo.dev/client)
+
+Expo SDK 58を使用します。Node.jsは22.13以降の22系、24.3以降の24系、または26以降を使用してください。
+
+```sh
+git clone git@github.com:shugomatsuzawa/Facial-Paralysis-Care.git
+cd Facial-Paralysis-Care
+npm ci
+```
+
+iOSはXcodeとCocoaPods、AndroidはJavaとAndroid SDKを準備し、対象OSの開発ビルドを作成します。SDK更新前の開発クライアントは作り直してください。
+
+```sh
+npm run ios
+# Androidの場合
+npm run android
+```
+
+開発ビルドを端末にインストールした後、サーバーのみ起動する場合：
+
+```sh
+npm start
+```
+
+iOSの最低対応バージョンは16.4です。SDK 58への変更内容と検証範囲は [アップグレード記録](docs/SDK58_UPGRADE.md) を参照してください。Expoの詳細は [公式ドキュメント](https://docs.expo.dev) を参照してください。
+
 ## 貢献する
 バグを見つけた場合は、[GitHub Issues](https://github.com/shugomatsuzawa/Facial-Paralysis-Care/issues)からできるだけ詳しい再現手順を教えていただけると助かります。  
 あなたが医師や専門家の場合、アプリ内ドキュメントの監査や、アプリ機能の提案をして頂けると嬉しいです。  

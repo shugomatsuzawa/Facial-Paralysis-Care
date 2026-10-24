@@ -11,23 +11,12 @@
     "locales": {
       "ja": "./languages/ja.json"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.shugomatsuzawa",
       "buildNumber": "1.2.001",
       "requireFullScreen": true,
       "icon": "./assets/facial-paralysis-care.icon",
-      "splash": {
-        "image": "./assets/splash.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#ebf2f8",
-        "dark": {
-          "backgroundColor": "#001e2c"
-        }
-      },
       "infoPlist": {
         "CFBundleLocalizations": [
           "ja"
@@ -48,20 +37,37 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ebf2f8"
-      },
-      "splash": {
-        "image": "./assets/splash.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#ebf2f8",
-        "dark": {
-          "backgroundColor": "#001e2c"
-        }
       }
     },
     "extra": {
       "eas": {
         "projectId": "d1aa2769-5f92-47fb-a128-ba7cbccdf85c"
       }
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "お手本と顔の動きを見比べるためにカメラを使用します。",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#ebf2f8",
+          "dark": {
+            "backgroundColor": "#001e2c"
+          }
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "reactCompiler": true
     }
   }
 }

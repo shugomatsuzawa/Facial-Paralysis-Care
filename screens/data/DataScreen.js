@@ -1,10 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import ScreenScrollView from '../../components/ScreenScrollView';
 import { useTheme, DataTable, List, Button, Dialog, Portal, Text } from 'react-native-paper';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSQLiteContext, deleteDatabaseAsync } from 'expo-sqlite';
-import * as FileSystem from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 
@@ -74,12 +75,13 @@ const DataScreen = ({ navigation }) => {
           FROM
             health_data;
         `, []);
-        let fileName = "FacialParalysisCare_" + String(today);
-        let fileUri = FileSystem.cacheDirectory + fileName + ".json";
-        let txtFile = JSON.stringify(rows);
-        await FileSystem.writeAsStringAsync(fileUri, txtFile, { encoding: FileSystem.EncodingType.UTF8 });
-        await Sharing.shareAsync(fileUri, {mimeType: 'application/json'});
-        await FileSystem.deleteAsync(fileUri);
+        const file = new File(Paths.cache, `FacialParalysisCare_${today}.json`);
+        try {
+          await file.write(JSON.stringify(rows));
+          await Sharing.shareAsync(file.uri, {mimeType: 'application/json'});
+        } finally {
+          if (file.exists) file.delete();
+        }
         console.log('Export Table Success All.');
       } catch (error) {
         console.error(error);
@@ -89,89 +91,102 @@ const DataScreen = ({ navigation }) => {
   }
 
   const importFile = async () => {
-    const { assets, canceled } = await DocumentPicker.getDocumentAsync({multiple: false, type: 'application/json'});
-    if (canceled === false) {
-      const fileUri = assets[0].uri;
-      console.debug(fileUri);
-      const txtFileRaw = await FileSystem.readAsStringAsync(fileUri);
-      try{
-        const txtFile = JSON.parse(txtFileRaw);
+    let cachedFile;
+    try {
+      const { assets, canceled } = await DocumentPicker.getDocumentAsync({multiple: false, type: 'application/json', copyToCacheDirectory: true});
+      if (canceled === false) {
+        cachedFile = new File(assets[0].uri);
+        const txtFileRaw = await cachedFile.text();
+        try{
+          const txtFile = JSON.parse(txtFileRaw);
 
-        try {
-          // 実行したいSQL
-          await db.execAsync(`
-            CREATE TABLE IF NOT EXISTS health_data(
-              created_at INTEGER UNIQUE NOT NULL DEFAULT (strftime('%s','now')),
-              ansei INTEGER,
-              hitai INTEGER,
-              karui_heigan INTEGER,
-              tsuyoi_heigan INTEGER,
-              katame INTEGER,
-              biyoku INTEGER,
-              hoho INTEGER,
-              eee INTEGER,
-              kuchibue INTEGER,
-              henoji INTEGER
-            );
-          `);
-          await db.withTransactionAsync(async () => {
-            for (const item of txtFile) {
-              await db.runAsync(`
-                INSERT INTO health_data(
-                  created_at,
-                  ansei,
-                  hitai,
-                  karui_heigan,
-                  tsuyoi_heigan,
-                  katame,
-                  biyoku,
-                  hoho,
-                  eee,
-                  kuchibue,
-                  henoji
-                )
-                VALUES(
-                  ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-                )
-                ON CONFLICT(
-                  created_at
-                )
-                DO NOTHING;
-              `, [
-                item.created_at,
-                item.ansei,
-                item.hitai,
-                item.karui_heigan,
-                item.tsuyoi_heigan,
-                item.katame,
-                item.biyoku,
-                item.hoho,
-                item.eee,
-                item.kuchibue,
-                item.henoji,
-              ]);
-            }
-          });
-          console.log('Import Table Success All.');
-          navigation.replace('Data');
-        } catch (error) {
-          console.error('Import Table Failed All.', error);
+          try {
+            // 実行したいSQL
+            await db.execAsync(`
+              CREATE TABLE IF NOT EXISTS health_data(
+                created_at INTEGER UNIQUE NOT NULL DEFAULT (strftime('%s','now')),
+                ansei INTEGER,
+                hitai INTEGER,
+                karui_heigan INTEGER,
+                tsuyoi_heigan INTEGER,
+                katame INTEGER,
+                biyoku INTEGER,
+                hoho INTEGER,
+                eee INTEGER,
+                kuchibue INTEGER,
+                henoji INTEGER
+              );
+            `);
+            await db.withTransactionAsync(async () => {
+              for (const item of txtFile) {
+                await db.runAsync(`
+                  INSERT INTO health_data(
+                    created_at,
+                    ansei,
+                    hitai,
+                    karui_heigan,
+                    tsuyoi_heigan,
+                    katame,
+                    biyoku,
+                    hoho,
+                    eee,
+                    kuchibue,
+                    henoji
+                  )
+                  VALUES(
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                  )
+                  ON CONFLICT(
+                    created_at
+                  )
+                  DO NOTHING;
+                `, [
+                  item.created_at,
+                  item.ansei,
+                  item.hitai,
+                  item.karui_heigan,
+                  item.tsuyoi_heigan,
+                  item.katame,
+                  item.biyoku,
+                  item.hoho,
+                  item.eee,
+                  item.kuchibue,
+                  item.henoji,
+                ]);
+              }
+            });
+            console.log('Import Table Success All.');
+            navigation.replace('Data');
+          } catch (error) {
+            console.error('Import Table Failed All.', error);
+            openErrorDialog();
+          }
+        }catch(e){
+          console.error(e);
+          setErrorDescription('選択したファイルに問題がある可能性があります。');
           openErrorDialog();
         }
-      }catch(e){
-        console.error(e);
-        setErrorDescription('選択したファイルに問題がある可能性があります。');
-        openErrorDialog();
+      } else {
+        console.log('DocumentPicker Cancelled');
       }
-      await FileSystem.deleteAsync(fileUri);
-    } else {
-      console.log('DocumentPicker Cancelled');
+    } catch (error) {
+      console.error(error);
+      setErrorDescription('ファイルを読み込めませんでした。');
+      openErrorDialog();
+    } finally {
+      if (cachedFile?.uri.startsWith(Paths.cache.uri) && cachedFile.exists) {
+        try {
+          cachedFile.delete();
+        } catch (error) {
+          console.warn('一時ファイルを削除できませんでした。', error);
+        }
+      }
     }
   }
 
   return (
-    <ScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
-      <SafeAreaView style={styles.sectionContainer}>
+    <ScreenScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
+      <View style={styles.sectionContainer}>
         {items.length > 0 ? (
         <DataTable style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
           {items.map((item, index) => (
@@ -189,7 +204,7 @@ const DataScreen = ({ navigation }) => {
           <List.Item title="エクスポート" titleStyle={items.length ? {color: theme.colors.dynamic.primary} : {color: theme.colors.dynamic.onSurfaceDisabled}} style={[styles.bb1, {borderBottomColor: theme.colors.dynamic.outlineVariant}]} onPress={items.length ? exportFile : ""} />
           <List.Item title="全てのデータを削除" titleStyle={items.length ? {color: theme.colors.dynamic.error} : {color: theme.colors.dynamic.onSurfaceDisabled}} onPress={items.length ? openDeleteDialog : ""} />
         </List.Section>
-      </SafeAreaView>
+      </View>
       <Portal>
         <Dialog visible={isDeleteDialogOpen} onDismiss={closeDeleteDialog} style={{backgroundColor: theme.colors.surface}}>
           <Dialog.Title>全てのデータを削除します</Dialog.Title>
@@ -214,7 +229,7 @@ const DataScreen = ({ navigation }) => {
         </Dialog>
       </Portal>
       <StatusBar style="auto" />
-    </ScrollView>
+    </ScreenScrollView>
   );
 };
 

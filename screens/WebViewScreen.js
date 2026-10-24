@@ -1,18 +1,18 @@
-import { StatusBar } from 'expo-status-bar';
 import React from 'react';
-import { StyleSheet, SafeAreaView, ScrollView, View, Image } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 
 const WebViewScreen = ({ route }) => {
-  // const theme = useTheme();
-  // console.debug(route);
   const uri = route.params.uri;
 
   return (
-    <WebView
-      style={styles.container}
-      source={{ uri: uri }}
-    />
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.container}>
+      <WebView
+        style={styles.container}
+        source={{ uri }}
+      />
+    </SafeAreaView>
   );
 };
 

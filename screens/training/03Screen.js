@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { View, SafeAreaView, Image, Pressable } from 'react-native';
+import { View, Image, Pressable } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme, Button, IconButton, Text } from 'react-native-paper';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import styles from '../../components/DiagnoseStyle';
@@ -39,7 +40,7 @@ const Training03Screen = ({ navigation }) => {
   }
 
   return (
-    <View style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}>
       <View style={styles.cameraContainer}>
         {isCameraOpen && !hasPermission ? (
           <View style={styles.cameraError}>
@@ -55,7 +56,7 @@ const Training03Screen = ({ navigation }) => {
         )}
         <IconButton icon={isCameraOpen ? 'close' : 'camera'} mode={isCameraOpen ? 'contained-tonal' : 'contained'} style={styles.cameraButton} onPress={openCamera} />
       </View>
-      <SafeAreaView style={styles.inputContainer}>
+      <View style={styles.inputContainer}>
         <View>
           <View style={styles.progress}>
             <Text variant="displayLarge" style={{color: theme.colors.dynamic.primary}}>03</Text>
@@ -66,9 +67,9 @@ const Training03Screen = ({ navigation }) => {
         <View>
           <Button mode="contained-tonal" style={styles.inputButton} onPress={addParams}>次へ</Button>
         </View>
-      </SafeAreaView>
+      </View>
       <StatusBar style="auto" />
-    </View>
+    </SafeAreaView>
   );
 };
 

@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { StyleSheet, View, SafeAreaView, ScrollView } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import ScreenScrollView from '../../components/ScreenScrollView';
 import { useTheme, DataTable, Button, Dialog, Portal, Text, ProgressBar, Card } from 'react-native-paper';
 import { useSQLiteContext } from 'expo-sqlite';
 
 const DiagnoseResultScreen = ({ route, navigation }) => {
   const theme = useTheme();
-  const params = route.params
+  const params = { ...route.params };
   // console.debug(params);
   const db = useSQLiteContext();
   const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
@@ -124,8 +125,8 @@ const DiagnoseResultScreen = ({ route, navigation }) => {
   };
 
   return (
-    <ScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
-      <SafeAreaView style={styles.sectionContainer}>
+    <ScreenScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
+      <View style={styles.sectionContainer}>
         <DataTable style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
           <DataTable.Row>
             <DataTable.Cell>安静時非対称</DataTable.Cell>
@@ -179,7 +180,7 @@ const DiagnoseResultScreen = ({ route, navigation }) => {
           </Card.Content>
         </Card>
         <Button mode="contained" style={styles.mt10} onPress={saveData}>保存</Button>
-      </SafeAreaView>
+      </View>
       <Portal>
         <Dialog visible={isErrorDialogOpen} onDismiss={closeErrorDialog} style={{backgroundColor: theme.colors.surface}}>
           <Dialog.Title>{errorTitle}</Dialog.Title>
@@ -192,7 +193,7 @@ const DiagnoseResultScreen = ({ route, navigation }) => {
         </Dialog>
       </Portal>
       <StatusBar style="auto" />
-    </ScrollView>
+    </ScreenScrollView>
   );
 };
 

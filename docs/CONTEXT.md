@@ -1,10 +1,10 @@
 # 顔面神経麻痺ケア：エージェント向けコンテキスト
 
-調査日：2026-10-24（日本時間）
+調査日：2026-10-25（日本時間）
 
-調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` の追跡対象ソース・設定。起動エントリーの解決のみ、作業環境にあるExpoの実装でも確認した。
+調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレードに伴うソース・設定の変更を反映した。更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
-本文はコードから確認できる実装を説明する。アプリの実機動作、外部リンクの内容、医学的な妥当性、ストアの配布状況は今回検証していない。コードで確認できる注意点と、追加の動作確認が必要な点は区別している。
+本文はコードから確認できる実装を説明する。アプリの実機動作、外部リンクの内容、医学的な妥当性、ストアの配布状況は検証していない。コードで確認できる注意点と、追加の動作確認が必要な点は区別している。
 
 ## 1. 最初に把握すること
 
@@ -21,7 +21,7 @@
 | 場所 | 責務 |
 | --- | --- |
 | [index.js](../index.js) | `registerRootComponent(App)` によるルート登録 |
-| [App.js](../App.js) | ライト／ダークテーマ、Providerの構成、全画面のNative Stack登録、Androidナビゲーションバーの色設定 |
+| [App.js](../App.js) | ライト／ダークテーマ、Providerの構成、全画面のNative Stack登録、Androidナビゲーションバーの外観設定、セーフエリアのProvider |
 | [screens/HomeScreen.js](../screens/HomeScreen.js) | 日本語カレンダー、日別最高点の取得、各機能への入口 |
 | [screens/diagnose/](../screens/diagnose/) | `01Screen.js`〜`10Screen.js` の自己評価、結果表示・保存、達成画面 |
 | [screens/training/](../screens/training/) | `01Screen.js`〜`10Screen.js` の練習、完了画面 |
@@ -30,14 +30,15 @@
 | [screens/AboutScreen.js](../screens/AboutScreen.js) | アプリの説明文・医学関連の説明文・出典、外部リンク、バージョン表示 |
 | [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
 | [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
+| [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面の左右・下端のセーフエリア。ヘッダー側はNative StackとScrollViewの自動調整に任せる |
 | [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | 診断・練習の20画面で共有するレイアウト |
 | [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
 | [assets/images/](../assets/images/) | 10項目のお手本PNG |
 | [assets/facial-paralysis-care.icon/](../assets/facial-paralysis-care.icon/) | iOSアイコンの設定・SVG素材 |
-| [languages/ja.json](../languages/ja.json) | `app.json` の日本語locale参照先。ただし調査時点では0バイト |
+| [languages/ja.json](../languages/ja.json) | `app.json` の日本語locale参照先。内容は空オブジェクトの有効なJSON |
 | [package.json](../package.json)・[package-lock.json](../package-lock.json) | npmスクリプト、依存関係と固定された解決結果 |
 | [app.json](../app.json)・[eas.json](../eas.json) | Expoアプリ設定、EASビルドプロファイル |
-| [babel.config.js](../babel.config.js)・[metro.config.js](../metro.config.js) | Babelは `babel-preset-expo`、MetroはExpo標準設定に `db` アセット拡張子を追加 |
+| [metro.config.js](../metro.config.js) | Expo標準設定に `db` アセット拡張子を追加。Babel設定ファイルはなく、Expo標準のpresetを使用 |
 | [LICENCE.md](../LICENCE.md) | LGPL 2.1の本文 |
 
 `ios/`、`android/`、`node_modules/`、`.expo/` は [.gitignore](../.gitignore) の対象。ネイティブプロジェクトはGitの追跡対象に含まれていない。ローカルに生成済みのディレクトリがあるかどうかと区別する。
@@ -48,15 +49,15 @@
 
 | ライブラリ | package.jsonの指定 | ロックファイルのバージョン | 用途 |
 | --- | --- | --- | --- |
-| Expo | `^54.0.0` | `54.0.10` | アプリ開発・ネイティブ機能 |
-| React | `19.1.0` | `19.1.0` | UI |
-| React Native | `0.81.4` | `0.81.4` | ネイティブUI |
-| React Navigation native | `^7.1.26` | `7.1.26` | 画面遷移。Stackは `@react-navigation/native-stack` |
-| React Native Paper | `^5.5.2` | `5.14.5` | Material Design 3のUI・テーマ・Dialog |
-| expo-camera | `~17.0.8` | `17.0.8` | 前面カメラプレビュー |
-| expo-sqlite | `~16.0.8` | `16.0.8` | 端末内の記録保存 |
+| Expo | `^58.0.19` | `58.0.19` | アプリ開発・ネイティブ機能 |
+| React | `19.3.0` | `19.3.0` | UI |
+| React Native | `0.88.0` | `0.88.0` | ネイティブUI |
+| React Navigation native | `^7.5.1` | `7.5.1` | 画面遷移。Stackは `@react-navigation/native-stack` |
+| React Native Paper | `^5.15.3` | `5.15.3` | Material Design 3のUI・テーマ・Dialog |
+| expo-camera | `~58.0.12` | `58.0.12` | 前面カメラプレビュー |
+| expo-sqlite | `~58.0.14` | `58.0.14` | 端末内の記録保存 |
 
-カレンダーは `react-native-calendars`、SVGは `react-native-svg`、アプリ内Web表示は `react-native-webview` を使用する。JSON入出力は `expo-document-picker`、`expo-file-system/legacy`、`expo-sharing` を使用する。
+カレンダーは `react-native-calendars`、SVGは `react-native-svg`、アプリ内Web表示は `react-native-webview` を使用する。JSON入出力は `expo-document-picker`、`expo-file-system` の `File`・`Paths`、`expo-sharing` を使用する。Paperのアイコンは `@react-native-vector-icons/material-design-icons` と `expo-font` で読み込む。
 
 ### 開発コマンド
 
@@ -73,11 +74,11 @@ npm ci
 | `npm run android` | `expo run:android`：Androidのローカル実行 |
 | `npm run web` | `expo start --web`：Web向け起動 |
 
-Node.jsの `engines`、`packageManager`、`.nvmrc`、`.node-version` によるバージョン指定はない。必要なNode.js・ネイティブ開発環境を決める際は、利用する依存関係と実行環境を確認する。今回、上記のインストール・起動・ビルドは実行していない。
+`engines.node` は `^22.13.0 || ^24.3.0 || >=26.0.0`。`packageManager`、`.nvmrc`、`.node-version` はない。更新時の検証環境はNode.js 26.12.1・npm 12.2.1。ネイティブのiOS deployment targetは生成結果で16.4。インストール・バンドル・prebuildの結果と、未実施のネイティブビルドは [アップグレード記録](SDK58_UPGRADE.md) にまとめた。
 
-既存READMEの起動例は `npx expo start` とExpo Goのバッジだが、npmの `start` は `--dev-client` 付き。両者の記載に差があり、今回Expo Goでの互換性は確認していない。Web用スクリプトはあるが、`react-dom`・`react-native-web` は直接依存に記載されておらず、Web動作も未確認。
+READMEは開発ビルドを作成してから `npm start` で起動する手順を記載している。Expo Goでの動作は未確認。Web用スクリプトはあるが、`react-dom`・`react-native-web` は直接依存に記載されておらず、Web動作も未確認。
 
-`package.json` に `main` の指定はない。調査環境の `@expo/config/paths.resolveEntryPoint` では、iOS・Android・Webともルートの `index.js` に解決されることを確認した。
+`package.json` の `main` は `index.js` を明示している。
 
 ### アプリ・ビルド設定
 
@@ -87,17 +88,21 @@ Node.jsの `engines`、`packageManager`、`.nvmrc`、`.node-version` による�
 - `AboutScreen` の表示バージョン・ビルド番号は `app.json` から取得する。
 - `eas.json` のプロファイルは `development`（開発クライアント・内部配布）、`preview`（内部配布）、`production`。いずれもiOSのresource classは `m-medium`。`submit.production` は空オブジェクト。
 - EASのowner・project IDは `app.json` にある。これらの設定値だけではアカウント権限、署名情報、実際の配布手順は判断できない。
-- `react-native-safe-area-context` のoverrideと、Expo installによる `react-native-reanimated@~4.0.1` のチェック除外が `package.json` にある。変更の経緯はコード内に記載されていない。
+- `overrides` とExpo installのチェック除外はない。SDK 58の推奨バージョンに揃えている。
+- スプラッシュ画面は `expo-splash-screen` のconfig pluginで設定。カメラの用途説明を日本語にし、マイク権限は付与しない。`experiments.reactCompiler` はtrue。
+- SDK 58のiOSプロジェクトはSceneDelegateを使う。iOS 27では `requireFullScreen` でリサイズを無効にできないため、画面サイズ変更時の実機確認が必要。
 
 ## 4. Providerと画面遷移
 
 `App.js` は以下の順で全画面を包む。DB接続は `SQLiteProvider`、テーマはPaperとNavigationの両方に渡される。
 
 ```text
-PaperProvider
-└── SQLiteProvider(databaseName="FacialParalysisCare.db")
-    └── NavigationContainer
-        └── Native Stack（初期画面：Home）
+SafeAreaProvider
+└── PaperProvider
+    ├── NavigationBar(style="auto")
+    └── SQLiteProvider(databaseName="FacialParalysisCare.db")
+        └── NavigationContainer
+            └── Native Stack（初期画面：Home）
 ```
 
 画面名は `App.js` の `Stack.Screen` と、各画面の `navigation.navigate` に直接記述されている。
@@ -130,7 +135,7 @@ flowchart TD
 | `WebView` | `{ uri }` |
 | その他 | 必須引数なし |
 
-診断02〜10は `const params = route.params` に直接フィールドを追加して次画面に渡す。途中の回答はDBに保存せず、結果画面の保存まで画面遷移パラメーターとして保持する。必須引数の欠落を防ぐ共通バリデーションはない。
+診断02〜10は `route.params` を浅くコピーしてから回答を追加し、次画面に渡す。途中の回答はDBに保存せず、結果画面の保存まで画面遷移パラメーターとして保持する。必須引数の欠落を防ぐ共通バリデーションはない。
 
 通常の完了は `navigation.popToTop()`。達成画面はヘッダー非表示・ジェスチャー無効、練習完了画面はヘッダーの戻るボタン非表示・ジェスチャー無効に設定されている。個別記録の削除後は `goBack()`、インポート成功後は `replace('Data')`。
 
@@ -206,9 +211,9 @@ CREATE TABLE IF NOT EXISTS health_data(
 
 エクスポートは `SELECT * FROM health_data` の結果配列をそのまま `JSON.stringify` する。各要素は `created_at` と10個の採点列を持つ。バージョン情報などのラッパー、合計、画面上の `id`、整形済み日時は含まない。取得順の `ORDER BY` はない。
 
-処理は `FileSystem.cacheDirectory` に `FacialParalysisCare_` で始まる日時付きの `.json` をUTF-8で作成 → `Sharing.shareAsync`（`application/json`）→ 一時ファイル削除、の順。
+処理は `new File(Paths.cache, ファイル名)` で `FacialParalysisCare_` で始まる日時付きの `.json` を参照し、非同期の `File.write` の完了を待つ → `Sharing.shareAsync`（`application/json`）→ finallyで一時ファイル削除、の順。
 
-インポートはDocumentPickerでJSONを1件選択 → 読み込み・`JSON.parse` → テーブル作成 → `withTransactionAsync` 内で各要素を挿入、の順。`ON CONFLICT(created_at) DO NOTHING` により、同じ秒の既存レコードがあれば値を上書きせず追加を見送る。成功後は一覧を置き換えて再表示し、選択URIに対して `FileSystem.deleteAsync` を呼ぶ。
+インポートはDocumentPickerでJSONを1件選択 → 読み込み・`JSON.parse` → テーブル作成 → `withTransactionAsync` 内で各要素を挿入、の順。`ON CONFLICT(created_at) DO NOTHING` により、同じ秒の既存レコードがあれば値を上書きせず追加を見送る。DocumentPickerは `copyToCacheDirectory: true` を指定し、`File.text()` で読み込む。成功後は一覧を置き換えて再表示する。finallyではアプリのキャッシュ配下のコピーだけを削除し、ファイル選択・読み込みの失敗もエラーダイアログで扱う。
 
 JSONのトップレベルが配列か、項目が揃うか、各値が整数の `0 / 2 / 4` かを事前検証する処理はない。入出力形式やDBを変更する際は、既存バックアップとの互換性と、作成SQLが2か所にあることを確認する。
 
@@ -230,7 +235,7 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 画面は `theme.colors.primary` などの通常の色と、独自の `theme.colors.dynamic.*` の両方を使う。iOSのdynamic色は `DynamicColorIOS`、それ以外は現在の外観に対応した色の集合。金・銀のバッジ色も独自定義されている。
 
-ホームはカレンダーの日本語localeを登録し、横スクロール・月単位ページング・未来日を `maxDate` で制限する。「今日」ボタン、サイズ変更、iOS以外の外観変更では、一時非表示とkey更新でカレンダーを再マウントする。
+ホームはカレンダーの日本語localeを登録し、横スクロール・月単位ページング・未来日を `maxDate` で制限する。「今日」ボタン、サイズ変更、iOS以外の外観変更では、一時非表示とkey更新でカレンダーを再マウントする。サイズと外観の変更はeffectで処理し、再描画待ちのタイマーはアンマウント時に解除する。カレンダー幅はウィンドウ幅から左右のセーフエリアを引いた値。
 
 ### 外部ページ
 
@@ -260,19 +265,14 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 | 新規DBのテーブル作成は保存／インポート時のみ | 初回起動でホーム・一覧の取得失敗が空表示として扱われること |
 | 保存時刻は秒単位のUNIQUE値で、保存ボタンに処理中の無効化がない | 連続保存時の制約エラーと、その後の操作 |
 | 全削除はProviderから取得したDBを閉じるが、Providerの再マウント・再接続処理はない | 全削除直後にテスト保存・一覧表示・インポートを再利用できるか |
-| インポートには値の事前検証がなく、ファイル選択・読み込み・削除の一部は内側の `try` の外にある | 不正データとファイル操作失敗の扱い、選択URIの削除対象 |
-| 診断02〜10は受け取ったパラメーターを直接変更する | 戻って回答し直す場合の値の引き継ぎ |
-| iOS以外では `Appearance.addChangeListener` をホームのレンダー中に登録し、解除していない | 再レンダーを重ねた場合の購読数とカレンダー再描画 |
+| インポートには値の事前検証がない | 不正データの扱い。ファイル操作失敗とキャッシュ削除の範囲はSDK 58更新時に修正済み |
 | ホームは `theme.colors.dynamic.onBadgeGold`／`onBadgeSilver` を参照するが、iOSでは対応色が `theme.colors` 直下だけに定義されている | iOSの金・銀バッジの文字色 |
-| `AboutScreen`・`AcknowledgementsScreen` は `Alert.alert` を呼ぶが `Alert` をimportしていない | 外部URLを開けない分岐の動作 |
-| `app.json` から参照される `languages/ja.json` は空ファイル | locale設定を読み込むビルド処理での扱い |
-| `package-lock.json` のルートバージョンは `1.0.0`、`package.json` は `1.2.0`。依存関係の指定は一致 | 次回バージョン更新時のメタデータ整合 |
 
 ## 10. 検証方法と未確認事項
 
 調査時点で `test`・`lint`・型チェックのnpmスクリプトはない。追跡対象にはテストファイル、ESLint／Prettier／TypeScriptの設定、`.github` のCI設定もない。既存の自動検証がある前提で作業を進めない。
 
-このドキュメントの作成では、ソース・設定の読み取りと照合、Expoの起動エントリー解決を行った。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、バックアップの往復は未実施。
+SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本番バンドル、両OSのprebuildを検証した。Expo DoctorはCocoaPods未導入の項目が残る。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、端末でのバックアップの往復は未実施。詳細は [アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
 機能を変更した場合は、変更範囲に応じて以下を手動確認する。
 

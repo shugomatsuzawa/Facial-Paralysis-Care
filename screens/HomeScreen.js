@@ -1,6 +1,8 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
-import { StyleSheet, View, SafeAreaView, ScrollView, Platform, Appearance, Pressable, Dimensions, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View, Platform, Pressable, useColorScheme, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ScreenScrollView from '../components/ScreenScrollView';
 import { useTheme, ActivityIndicator, Card, List, Button, Text, Badge } from 'react-native-paper';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -18,6 +20,10 @@ LocaleConfig.defaultLocale = 'jp';
 
 const HomeScreen = ({ navigation }) => {
   const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const calendarWidth = window.width - insets.left - insets.right;
+  const colorScheme = useColorScheme();
+  const isFocused = useIsFocused();
   const theme = useTheme();
   const db = useSQLiteContext();
   const [items, setItems] = useState([]);
@@ -26,18 +32,25 @@ const HomeScreen = ({ navigation }) => {
 
   const [calendarKey, setCalendarKey] = useState(0);
   const [calendarVisibility, setCalendarVisibility] = useState(true);
-  const reloadCalendar = () => {
+  const calendarReloadTimer = useRef(null);
+  const reloadCalendar = useCallback(() => {
+    clearTimeout(calendarReloadTimer.current);
     setCalendarVisibility(false);
-    // console.debug("change Appearance: " + Appearance.getColorScheme());
-    setTimeout(() => {
-      setCalendarKey(calendarKey + 1);
+    calendarReloadTimer.current = setTimeout(() => {
+      setCalendarKey(key => key + 1);
       setCalendarVisibility(true);
     },100);
-  };
-  if (Platform.OS !== 'ios') {
-    const changeAppearance = Appearance.addChangeListener(reloadCalendar);
-    // changeAppearance.remove();
-  }
+  }, []);
+
+  useEffect(() => () => clearTimeout(calendarReloadTimer.current), []);
+
+  useEffect(() => {
+    reloadCalendar();
+  }, [calendarWidth, window.height, reloadCalendar]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') reloadCalendar();
+  }, [colorScheme, reloadCalendar]);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -70,21 +83,13 @@ const HomeScreen = ({ navigation }) => {
         }
       })();
 
-      const handleDimensionsChange = () => {
-        // リロードのロジックをここに追加
-        console.debug('resized to: ', window.width)
-        // navigation.replace('Home')
-        reloadCalendar()
-      };
-      const dimensionsHandler = Dimensions.addEventListener('change', handleDimensionsChange);
-      return () => dimensionsHandler.remove();
-    }, [])
+    }, [db])
   );
 
   return (
-    <ScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
-      <SafeAreaView style={{backgroundColor: theme.colors.dynamic.surface}}>
-        {useIsFocused() === false ?
+    <ScreenScrollView style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]} contentInsetAdjustmentBehavior="automatic">
+      <View style={{backgroundColor: theme.colors.dynamic.surface}}>
+        {isFocused === false ?
           <View style={styles.calendarLoadingContainer}>
             <ActivityIndicator animating={true} color={theme.colors.dynamic.primary} />
           </View>
@@ -95,7 +100,7 @@ const HomeScreen = ({ navigation }) => {
             monthFormat={'yyyy年 M月'}
             staticHeader
             calendarHeight={400}
-            calendarWidth={window.width}
+            calendarWidth={calendarWidth}
             horizontal={true}
             pagingEnabled={true}
             maxDate={today}
@@ -156,8 +161,8 @@ const HomeScreen = ({ navigation }) => {
           <Button onPress={reloadCalendar}>今日</Button>
           <Button onPress={() => navigation.navigate('Data')}>全てのデータを表示</Button>
         </View>
-      </SafeAreaView>
-      <SafeAreaView style={styles.sectionContainer}>
+      </View>
+      <View style={styles.sectionContainer}>
         <List.Section style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
           <List.Item title="今日のテスト" onPress={() => navigation.navigate('Diagnose01')} left={() => <List.Icon icon="stethoscope" color={theme.colors.dynamic.secondary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={[styles.iconList, styles.bb1, {borderBottomColor: theme.colors.dynamic.outlineVariant}]} />
           <List.Item title="練習モード（記録なし）" onPress={() => navigation.navigate('Training01')} left={() => <List.Icon icon="dumbbell" color={theme.colors.dynamic.tertiary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={styles.iconList} />
@@ -171,9 +176,9 @@ const HomeScreen = ({ navigation }) => {
             <AdventureImage style={{width: '100%', height: 180, objectFit: 'contain',}} />
           </Card.Content>
         </Card>
-      </SafeAreaView>
+      </View>
       <StatusBar style="auto" />
-    </ScrollView>
+    </ScreenScrollView>
   );
 };
 
