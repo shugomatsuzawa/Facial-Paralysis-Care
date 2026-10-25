@@ -84,9 +84,9 @@ READMEは開発ビルドを作成してから `npm start` で起動する手順�
 
 ### アプリ・ビルド設定
 
-- アプリ表示名は「顔面神経麻痺ケア」、slugは `facial-paralysis-care`。`package.json`・`app.json` のバージョンは `1.2.0`。
-- `app.json` は縦向き固定、外観はOSに合わせて自動切り替え。iOSはタブレット対応・全画面必須・前面カメラのデバイス要件を設定している。
-- iOSのbundle identifierは `com.shugomatsuzawa`、build numberは `1.2.001`。Androidのpackageは `com.shugomatsuzawa.FacialParalysisCare`、version codeは `7`、権限に `CAMERA` を記載している。
+- アプリ表示名は「顔面神経麻痺ケア」、slugは `facial-paralysis-care`。`app.json` のバージョンは `1.3.0`、`package.json` は `1.2.0`。
+- `app.json` は縦向き固定、外観はOSに合わせて自動切り替え。iOSはタブレット対応・前面カメラのデバイス要件を設定している。`requireFullScreen` は削除されている。
+- iOSのbundle identifierは `com.shugomatsuzawa`、build numberは `1.3.001`。Androidのpackageは `com.shugomatsuzawa.FacialParalysisCare`、version codeは `7`、権限に `CAMERA` を記載している。
 - `AboutScreen` の表示バージョン・ビルド番号は `app.json` から取得する。
 - `eas.json` のプロファイルは `development`（開発クライアント・内部配布）、`preview`（内部配布）、`production`。いずれもiOSのresource classは `m-medium`。`submit.production` は空オブジェクト。
 - EASのowner・project IDは `app.json` にある。これらの設定値だけではアカウント権限、署名情報、実際の配布手順は判断できない。
