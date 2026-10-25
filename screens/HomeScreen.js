@@ -107,7 +107,7 @@ const HomeScreen = ({ navigation }) => {
   return (
     <ScreenScrollView
       style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}
-      safeAreaEdges={['bottom']}
+      safeAreaEdges={Platform.OS === 'ios' ? [] : ['bottom']}
       contentInsetAdjustmentBehavior="scrollableAxes"
     >
       <SafeAreaView edges={['left', 'right']} style={{backgroundColor: theme.colors.dynamic.surface}}>

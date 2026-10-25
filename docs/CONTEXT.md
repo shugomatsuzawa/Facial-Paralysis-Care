@@ -32,7 +32,7 @@
 | [screens/AboutScreen.js](../screens/AboutScreen.js) | アプリの説明文・医学関連の説明文・出典、外部リンク、バージョン表示 |
 | [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
 | [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
-| [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面の左右・下端のセーフエリア。`safeAreaEdges` で保護する辺を変更できる。ヘッダー側はNative StackとScrollViewの自動調整に任せる |
+| [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面のセーフエリア。既定ではiOSは左右、それ以外は左右・下端を保護し、`safeAreaEdges` で変更できる。iOSの上下端はNative StackとScrollViewの自動調整に任せ、下端の背後までコンテンツを描画する |
 | [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | `ExerciseScreen` のレイアウト |
 | [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
 | [assets/images/](../assets/images/) | 10項目のお手本PNG |
@@ -243,7 +243,9 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 再マウント時には過去・未来のスクロール範囲を補正し、今月を中心とした前後50か月の範囲を維持する。「今日」はrefの `scrollToMonth` で戻り、再マウントしない。ホームが他画面の背面になってもカレンダーをマウントしたままにする。iOS以外の外観変更ではライブラリ内部のスタイルを更新するため再マウントするが、閲覧月は引き継ぐ。iOSは従来どおり `DynamicColorIOS` で色を更新する。
 
-ホームの `ScreenScrollView` は下端だけを保護し、`contentInsetAdjustmentBehavior="scrollableAxes"` で縦方向の自動調整を使う。カレンダー背景は内側にパディングを持つ `SafeAreaView` 全体に描き、左右のセーフエリアまで同じsurface色を伸ばす。日付・矢印・ボタンはその内側に配置する。下のカード群も別の `SafeAreaView` で左右を保護する。他画面の `ScreenScrollView` の既定値は左右・下端のまま。[Appleの背景とセーフエリアの説明](https://developer.apple.com/jp/videos/play/tech-talks/111461/?time=427)に従った構成だが、Duoの垂直バー背面への表示結果はネイティブUIでの確認が必要。
+ホームの `ScreenScrollView` はiOSでは外側のセーフエリアパディングを付けず、それ以外では下端だけを保護する。`contentInsetAdjustmentBehavior="scrollableAxes"` で縦方向の自動調整を使う。カレンダー背景は内側にパディングを持つ `SafeAreaView` 全体に描き、左右のセーフエリアまで同じsurface色を伸ばす。日付・矢印・ボタンはその内側に配置する。下のカード群も別の `SafeAreaView` で左右を保護する。他画面の `ScreenScrollView` の既定値はiOSが左右、それ以外が左右・下端。[Appleの背景とセーフエリアの説明](https://developer.apple.com/jp/videos/play/tech-talks/111461/?time=427)に従った構成だが、Duoの垂直バー背面への表示結果はネイティブUIでの確認が必要。
+
+2026-10-26に、iOSで `ScreenScrollView` の外側の下端パディングを外した。外側で下端を保護するとスクロール領域自体が短くなり、下部セーフエリアが背景色だけの帯になるため。下端の余白はScrollViewの自動inset調整に任せ、コンテンツがホームインジケーターの背後まで流れる構成に変更した。実機での見た目は未確認。
 
 ### 外部ページ
 
