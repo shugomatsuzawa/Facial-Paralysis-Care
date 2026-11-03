@@ -239,6 +239,10 @@ iOS 27.1以降で、ウィンドウの幅が高さを上回り、左右のセー
 - 次画面への移動前に `isCameraOpen` をfalseにする。
 - [DiagnoseStyle.js](../components/DiagnoseStyle.js) の1カラムの入力領域は高さ320で固定。レイアウト変更時は診断・練習双方への影響がある。
 
+### App Store用のスクリーンショット
+
+開発ビルドで `EXPO_PUBLIC_SCREENSHOT_MODE=1 npm start` を実行し、診断または練習でカメラボタンを押す。カメラの権限要求を省き、カメラ枠に `assets/images/screenshot-camera-preview.jpg` を表示する。1カラム・2カラムとも同じ画像を使い、枠を埋めるように中央で切り抜く。通常のカメラ表示に戻すには `npm start` で起動し直す。スクショモードは開発ビルドでのみ有効。
+
 ### テーマとカレンダー
 
 `App.js` でPaperの `MD3LightTheme`／`MD3DarkTheme` とReact Navigationのテーマを `adaptNavigationTheme` で組み合わせ、独自パレットを上書きする。

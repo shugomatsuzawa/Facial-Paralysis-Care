@@ -8,6 +8,8 @@ import ScreenArrangement, { useScreenArrangement } from '../components/ScreenArr
 import styles from '../components/DiagnoseStyle';
 import { exercises } from '../constants/exercises';
 
+const isScreenshotMode = __DEV__ && process.env.EXPO_PUBLIC_SCREENSHOT_MODE === '1';
+
 const ExerciseScreen = ({ route, navigation }) => {
   const isSplit = useScreenArrangement();
   const theme = useTheme();
@@ -34,7 +36,9 @@ const ExerciseScreen = ({ route, navigation }) => {
     if (isCameraOpen) {
       setIsCameraOpen(false);
     } else {
-      getPermission();
+      if (!isScreenshotMode) {
+        getPermission();
+      }
       setIsCameraOpen(true);
     }
   };
@@ -54,13 +58,21 @@ const ExerciseScreen = ({ route, navigation }) => {
   };
 
   const example = <Image source={exercise.image} style={styles.exampleImage} />;
-  const preview = isCameraOpen && !hasPermission ? (
+  const preview = isCameraOpen && !isScreenshotMode && !hasPermission ? (
     <View style={styles.cameraError}>
       <Text style={isSplit ? undefined : styles.cameraErrorText}>カメラへのアクセスを許可してください</Text>
     </View>
   ) : isCameraOpen ? (
     <Pressable onPress={pauseCamera} style={styles.container}>
-      <CameraView facing="front" active={!isPaused} style={styles.camera} />
+      {__DEV__ && isScreenshotMode ? (
+        <Image
+          source={require('../assets/images/screenshot-camera-preview.jpg')}
+          resizeMode="cover"
+          style={styles.camera}
+        />
+      ) : (
+        <CameraView facing="front" active={!isPaused} style={styles.camera} />
+      )}
       <Text style={styles.cameraPauseText}>{isPaused ? '映像をタップして再開' : '映像をタップして一時停止'}</Text>
     </Pressable>
   ) : null;
