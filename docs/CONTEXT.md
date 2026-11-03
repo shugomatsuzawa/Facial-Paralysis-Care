@@ -11,7 +11,7 @@
 - Expo／React Native製の日本語アプリ。READMEでは、40点法（柳原法）を参考に、患者が自宅でリハビリの進捗を記録することを目的としている。
 - 「今日のテスト」は10項目を各 `0 / 2 / 4` 点で自己評価し、結果画面の「保存」で端末内SQLiteに記録する。画像解析による自動採点は実装されていない。
 - 「練習モード（記録なし）」も同じ10項目を巡回するが、採点・DB保存はしない。
-- カメラはお手本画像と切り替える前面プレビュー。撮影・録画ファイルの保存処理は実装されていない。
+- カメラは前面プレビュー。1カラムではお手本画像と切り替え、2カラムではお手本を見ながら利用できる。撮影・録画ファイルの保存処理は実装されていない。
 - ホームのカレンダーには、端末のローカル日付ごとの**最高点の記録**を表示する。同日最後の記録や平均点ではない。
 - JavaScript関数コンポーネントで構成される。診断・練習の各10項目は共通の `ExerciseScreen` を使い、項目の定義は `constants/exercises.js` に集約している。SQLは各画面内に直接記述され、共通のサービス層はない。
 - 最初に読む順序は、[App.js](../App.js) → [HomeScreen.js](../screens/HomeScreen.js) → [exercises.js](../constants/exercises.js)・[ExerciseScreen.js](../screens/ExerciseScreen.js) → [ResultScreen.js](../screens/diagnose/ResultScreen.js) → [DataScreen.js](../screens/data/DataScreen.js)。
@@ -33,6 +33,7 @@
 | [screens/AcknowledgementsScreen.js](../screens/AcknowledgementsScreen.js) | 画面内に直接記述した第三者ライブラリの謝辞・ライセンス文 |
 | [screens/WebViewScreen.js](../screens/WebViewScreen.js) | `route.params.uri` をWebViewで表示 |
 | [components/ScreenScrollView.js](../components/ScreenScrollView.js) | スクロール画面のセーフエリア。既定ではiOSは左右、それ以外は左右・下端を保護し、`safeAreaEdges` で変更できる。iOSの上下端はNative StackとScrollViewの自動調整に任せ、下端の背後までコンテンツを描画する |
+| [components/ScreenArrangement.ios.js](../components/ScreenArrangement.ios.js) | iOSの2カラム判定と、Expo UIのSwiftUIコンテナへのReact Nativeビューの組み込み |
 | [components/DiagnoseStyle.js](../components/DiagnoseStyle.js) | `ExerciseScreen` のレイアウト |
 | [components/](../components/) 内の `*Image.js` | `react-native-svg` によるイラスト。Adventureはホーム、Wildernessは説明、Perfect／YouDidItは達成、Completeは練習完了で使用 |
 | [assets/images/](../assets/images/) | 10項目のお手本PNG |
@@ -56,6 +57,7 @@
 | React Native | `0.88.0` | `0.88.0` | ネイティブUI |
 | React Navigation native | `^7.5.1` | `7.5.1` | 画面遷移。Stackは `@react-navigation/native-stack` |
 | React Native Paper | `^5.15.3` | `5.15.3` | Material Design 3のUI・テーマ・Dialog |
+| @expo/ui | `~58.0.23` | `58.0.26` | iOSの `ArrangementView` と `RNHostView` |
 | expo-camera | `~58.0.12` | `58.0.12` | 前面カメラプレビュー |
 | expo-sqlite | `~58.0.14` | `58.0.14` | 端末内の記録保存 |
 
@@ -221,15 +223,21 @@ JSONのトップレベルが配列か、項目が揃うか、各値が整数の 
 
 ## 7. カメラ・テーマ・外部ページ
 
+### iPhone Duoの2カラム表示
+
+iOS 27.1以降で、ウィンドウの幅が高さを上回り、左右のセーフエリアを除いた幅が640ポイント以上の場合に `ScreenArrangement` を使う。横方向の分割とヒンジへの適応はExpo UIの `ArrangementView` が担当する。左右のReact Nativeコンテンツはそれぞれ `RNHostView` に載せ、ペイン内で縦スクロールできる。DuoやiPadの縦長・正方形のウィンドウ、幅の狭いウィンドウ、旧iOS、Androidでは1カラムを使う。
+
+ホームではカレンダーを左、「今日」「全てのデータを表示」やテスト・練習などの操作を右に置く。1カラムと2カラムを切り替えると、新しい配置の実測幅でカレンダーを作り直し、閲覧中の月を引き継ぐ。診断・練習ではお手本、進捗、説明を左、カメラと採点または「次へ」を右に置く。カメラの開閉と一時停止は画面のstateに保持し、レイアウト切り替え時にはネイティブプレビューが再マウントされる。
+
 ### カメラ
 
 診断・練習は `ExerciseScreen` のカメラ処理を共有する。各ルートのコンポーネントはそれぞれ `hasPermission`、`isCameraOpen`、`isPaused` のローカルstateを持つため、別の項目・モードに状態を共有しない。
 
-- 初期表示はお手本画像。カメラボタンで `requestPermission()` を呼び、前面の `CameraView` に切り替える。
+- カメラボタンで `requestPermission()` を呼び、前面の `CameraView` を表示する。1カラムではお手本画像を置き換え、2カラムでは右ペインに表示する。
 - 許可が得られていない間は「カメラへのアクセスを許可してください」と表示する。カメラを開かなくても採点・次画面への移動は可能。
 - プレビューのタップで `isPaused` を反転し、`CameraView` の `active={!isPaused}` に渡す。各OSでの停止・再開の見え方は今回未確認。
 - 次画面への移動前に `isCameraOpen` をfalseにする。
-- [DiagnoseStyle.js](../components/DiagnoseStyle.js) の入力領域は高さ320で固定。レイアウト変更時は診断・練習双方への影響がある。
+- [DiagnoseStyle.js](../components/DiagnoseStyle.js) の1カラムの入力領域は高さ320で固定。レイアウト変更時は診断・練習双方への影響がある。
 
 ### テーマとカレンダー
 
@@ -288,6 +296,8 @@ SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本�
 
 2026-10-25のカレンダー変更では、React／ネイティブUIをモック化し、インストール済み `CalendarList` の実装と組み合わせて、連続リサイズ後の閲覧月・幅・スクロール位置計算、変更前のインスタンスの通知の除外、スクロール可能範囲の維持、最古月からの再作成後の「今日」ボタン、iOS／Androidのテーマ変更、セーフエリアの構成を確認した。React Compilerを有効にしたiOS・Androidの本番Hermesバンドル生成と `git diff --check` も成功した。検証用スクリプトとバンドルは `/private/tmp/facial-paralysis-care-calendar/` に置いた。iPhone Duoシミュレーター向けのネイティブビルドはCocoaPodsの依存が未同期のため失敗し、端末上の連続リサイズ・背景の表示は未検証。`pod` コマンドもこの環境では見つからず、CocoaPodsの準備・依存の同期が必要。
 
+2026-11-03の2カラム対応では、iOS・Androidの本番Hermesバンドル生成と依存関係の検査に成功した。モックでOSと有効幅の分岐、ホームの左右配置と閲覧月の引き継ぎ、診断の左右配置・カメラ状態・採点遷移を確認した。iPhone Duo（iOS 27.2）向けのReleaseビルドと起動に成功し、開いた状態でホームと診断の2カラム表示、診断画面を開いたまま閉じたときの1カラム表示と開き直したときの復帰、採点ボタンから次の項目への遷移を確認した。実機のカメラ映像は未検証。
+
 機能を変更した場合は、変更範囲に応じて以下を手動確認する。
 
 1. 初回起動・データなしの表示。診断を途中で戻り、回答し直して、結果の内訳と合計が一致すること。
@@ -297,6 +307,7 @@ SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本�
 5. 初回記録と2件目以降を分けて、20点・40点初達成の条件を確認する。
 6. エクスポート→インポートで日時と10項目が維持され、同じファイルを再度取り込んでも重複追加されないこと。不正なJSONの扱いも確認する。
 7. 個別削除・全削除・全削除後の再保存／再インポート。データの削除確認は検証用データで行う。
-8. ライト／ダークの切り替え、過去の月を表示した状態での連続した幅変更・高さだけの変更・他画面からの復帰・「今日」ボタン。Duoの開閉や左右の垂直バーに対し、カレンダー背景は端まで届き、日付・矢印・ボタン・下のカード群はセーフエリア内に収まること。外部リンク・プライバシーポリシーの表示。
+8. Duoを開閉・回転し、iPadの縦持ち・横持ちやSplit Viewでも確認する。2カラムの左右の内容とヒンジや縦バーとの位置関係、1カラムへの復帰、閲覧月、カメラの開閉・停止状態、採点の途中経過を確認する。
+9. ライト／ダークの切り替え、過去の月を表示した状態での連続した幅変更・高さだけの変更・他画面からの復帰・「今日」ボタン。Duoの開閉や左右の垂直バーに対し、カレンダー背景は端まで届き、日付・矢印・ボタン・下のカード群はセーフエリア内に収まること。外部リンク・プライバシーポリシーの表示。
 
 医療説明文の内容、医学的根拠の更新、ストア公開・EAS署名などはソースの記載だけでは確認できない。そうした変更が必要な場合は、根拠資料や担当者の確認を得てから扱う。

@@ -16,6 +16,27 @@ export default StyleSheet.create({
     justifyContent: 'space-between',
   },
 
+  splitContent: {
+    padding: 16,
+  },
+  splitMedia: {
+    height: 280,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'stretch',
+    overflow: 'hidden',
+  },
+  cameraHint: {
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  splitCameraButton: {
+    alignSelf: 'flex-end',
+    marginVertical: 12,
+  },
   cameraButton: {
     position: 'absolute',
     bottom: 10,
