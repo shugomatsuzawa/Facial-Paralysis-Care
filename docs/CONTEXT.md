@@ -1,6 +1,6 @@
 # 顔面神経麻痺ケア：エージェント向けコンテキスト
 
-調査日：2026-10-25（日本時間）
+初回調査日：2026-10-25（日本時間）。依存関係の最終確認日：2026-12-13。
 
 調査対象：コミット `33e672dc907afeaa495379fc78432b63c620f4a5` を基準にアプリの実装を調査し、2026-10-25のSDK 58アップグレード、診断・練習画面の共通化、ホームのカレンダーのサイズ変更対応を反映した。SDK更新内容と検証結果は [SDK 58アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
@@ -52,14 +52,14 @@
 
 | ライブラリ | package.jsonの指定 | ロックファイルのバージョン | 用途 |
 | --- | --- | --- | --- |
-| Expo | `^58.0.19` | `58.0.19` | アプリ開発・ネイティブ機能 |
+| Expo | `^58.1.3` | `58.1.3` | アプリ開発・ネイティブ機能 |
 | React | `19.3.0` | `19.3.0` | UI |
-| React Native | `0.88.0` | `0.88.0` | ネイティブUI |
-| React Navigation native | `^7.5.1` | `7.5.1` | 画面遷移。Stackは `@react-navigation/native-stack` |
-| React Native Paper | `^5.15.3` | `5.15.3` | Material Design 3のUI・テーマ・Dialog |
-| @expo/ui | `~58.0.23` | `58.0.26` | iOSの `ArrangementView` と `RNHostView` |
-| expo-camera | `~58.0.12` | `58.0.12` | 前面カメラプレビュー |
-| expo-sqlite | `~58.0.14` | `58.0.14` | 端末内の記録保存 |
+| React Native | `0.88.2` | `0.88.2` | ネイティブUI |
+| React Navigation native | `^7.5.3` | `7.5.3` | 画面遷移。Stackは `@react-navigation/native-stack` |
+| React Native Paper | `^5.15.5` | `5.15.5` | Material Design 3のUI・テーマ・Dialog |
+| @expo/ui | `~58.1.2` | `58.1.2` | iOSの `ArrangementView` と `RNHostView` |
+| expo-camera | `~58.0.15` | `58.0.15` | 前面カメラプレビュー |
+| expo-sqlite | `~58.0.19` | `58.0.19` | 端末内の記録保存 |
 
 カレンダーは `react-native-calendars`、SVGは `react-native-svg`、アプリ内Web表示は `react-native-webview` を使用する。JSON入出力は `expo-document-picker`、`expo-file-system` の `File`・`Paths`、`expo-sharing` を使用する。Paperのアイコンは `@react-native-vector-icons/material-design-icons` と `expo-font` で読み込む。
 
@@ -78,7 +78,7 @@ npm ci
 | `npm run android` | `expo run:android`：Androidのローカル実行 |
 | `npm run web` | `expo start --web`：Web向け起動 |
 
-`engines.node` は `^22.13.0 || ^24.3.0 || >=26.0.0`。`packageManager`、`.nvmrc`、`.node-version` はない。更新時の検証環境はNode.js 26.12.1・npm 12.2.1。ネイティブのiOS deployment targetは生成結果で16.4。インストール・バンドル・prebuildの結果と、未実施のネイティブビルドは [アップグレード記録](SDK58_UPGRADE.md) にまとめた。
+`engines.node` は `^22.13.0 || ^24.3.0 || >=26.0.0`。`packageManager`、`.nvmrc`、`.node-version` はない。2026-12-13の検証環境はNode.js 26.15.0・npm 12.2.3。iOSのdeployment targetは生成結果で16.4。SDK 58への移行時の検証結果は [アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
 READMEは開発ビルドを作成してから `npm start` で起動する手順を記載している。Expo Goでの動作は未確認。Web用スクリプトはあるが、`react-dom`・`react-native-web` は直接依存に記載されておらず、Web動作も未確認。
 
@@ -294,13 +294,17 @@ iOS 27.1以降で、ウィンドウの幅が高さを上回り、左右のセー
 
 調査時点で `test`・`lint`・型チェックのnpmスクリプトはない。追跡対象にはテストファイル、ESLint／Prettier／TypeScriptの設定、`.github` のCI設定もない。既存の自動検証がある前提で作業を進めない。
 
-SDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本番バンドル、両OSのprebuildを検証した。Expo DoctorはCocoaPods未導入の項目が残る。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、端末でのバックアップの往復は未実施。詳細は [アップグレード記録](SDK58_UPGRADE.md) を参照する。
+2026-10-25のSDK 58への更新では、`npm ci`、依存関係検査、iOS・Androidの本番バンドル、両OSのprebuildを検証した。当時はCocoaPods未導入のため、Expo Doctorで1項目が未通過だった。実機・シミュレーターの起動、ネイティブビルド、カメラの動作、端末でのバックアップの往復は未実施。詳細は [アップグレード記録](SDK58_UPGRADE.md) を参照する。
 
 2026-10-25の診断・練習画面の共通化では、変更前の20画面と共通画面の表示内容、診断30通り・練習10通りの遷移、全ルートの登録名・順序・タイトル・オプションが一致することをモックで確認した。診断10項目の回答の受け渡し（合計0・20・40点）、回答の変更、既存引数を変更しないこと、カメラの許可・拒否・開閉・停止・再開・次画面移動前の閉鎖もモックで確認した。iOS・Androidの本番Hermesバンドル生成と `git diff --check` は成功した。検証スクリプトと生成物は `/private/tmp/facial-paralysis-care-screen-refactor/` に置いた。端末上の表示・カメラ操作やSQLite保存の実動作は未検証。
 
 2026-10-25のカレンダー変更では、React／ネイティブUIをモック化し、インストール済み `CalendarList` の実装と組み合わせて、連続リサイズ後の閲覧月・幅・スクロール位置計算、変更前のインスタンスの通知の除外、スクロール可能範囲の維持、最古月からの再作成後の「今日」ボタン、iOS／Androidのテーマ変更、セーフエリアの構成を確認した。React Compilerを有効にしたiOS・Androidの本番Hermesバンドル生成と `git diff --check` も成功した。検証用スクリプトとバンドルは `/private/tmp/facial-paralysis-care-calendar/` に置いた。iPhone Duoシミュレーター向けのネイティブビルドはCocoaPodsの依存が未同期のため失敗し、端末上の連続リサイズ・背景の表示は未検証。`pod` コマンドもこの環境では見つからず、CocoaPodsの準備・依存の同期が必要。
 
 2026-11-03の2カラム対応では、iOS・Androidの本番Hermesバンドル生成と依存関係の検査に成功した。モックでOSと有効幅の分岐、ホームの左右配置と閲覧月の引き継ぎ、診断の左右配置・カメラ状態・採点遷移を確認した。iPhone Duo（iOS 27.2）向けのReleaseビルドと起動に成功し、開いた状態でホームと診断の2カラム表示、診断画面を開いたまま閉じたときの1カラム表示と開き直したときの復帰、採点ボタンから次の項目への遷移を確認した。実機のカメラ映像は未検証。
+
+2026-12-13の依存関係更新では、Expo 58.1.3の推奨バージョンに合わせ、直接依存20件とその間接依存を更新した。`npm ci`、`npm ls --all`、`npx expo install --check`、Expo Doctor（20項目）、iOS・Androidの本番Hermesバンドル生成とprebuild、iOSのCocoaPods同期とシミュレーター向けReleaseビルド（arm64・署名なし）に成功した。Androidのネイティブビルド、実機・シミュレーターでの起動は今回未検証。UI・カメラ・ファイル操作をモック化して1カラム・2カラムの診断・練習の遷移とカメラの開閉・一時停止を確認し、Node.jsのインメモリSQLiteで採点結果の保存、JSONの往復、重複取り込みの防止を確認した。
+
+同日の `npm audit` の指摘は13件から中程度6件に減った。残件は `@expo/fingerprint` 経由の `minimatch` と `react-native-svg`・`css-select` 経由の `css-what` に由来する。親パッケージの要求範囲に修正版がなく、強制的なバージョン変更は行っていない。
 
 機能を変更した場合は、変更範囲に応じて以下を手動確認する。
 
