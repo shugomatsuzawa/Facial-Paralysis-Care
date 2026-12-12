@@ -1,9 +1,10 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Image, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTheme, Button, IconButton, Text, List, Colors } from 'react-native-paper';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useIsFocused } from '@react-navigation/native';
+import { useTheme, Button, IconButton, Text } from 'react-native-paper';
+import { CameraView, PermissionStatus, useCameraPermissions } from 'expo-camera';
 import ScreenArrangement, { useScreenArrangement } from '../components/ScreenArrangement';
 import styles from '../components/DiagnoseStyle';
 import { exercises } from '../constants/exercises';
@@ -12,35 +13,33 @@ const isScreenshotMode = __DEV__ && process.env.EXPO_PUBLIC_SCREENSHOT_MODE === 
 
 const ExerciseScreen = ({ route, navigation }) => {
   const isSplit = useScreenArrangement();
+  const isFocused = useIsFocused();
   const theme = useTheme();
   const mode = route.name.startsWith('Diagnose') ? 'Diagnose' : 'Training';
   const exerciseIndex = exercises.findIndex(item => `${mode}${item.number}` === route.name);
   const exercise = exercises[exerciseIndex];
   const nextExercise = exercises[exerciseIndex + 1];
   const isDiagnose = mode === 'Diagnose';
-  const [hasPermission, setHasPermission] = useState(null);
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [, requestPermission] = useCameraPermissions();
+  const showPreview = isFocused && (isSplit || isCameraOpen);
+  const [permission, requestPermission] = useCameraPermissions({ get: isFocused && !isScreenshotMode });
 
-  const getPermission = async () => {
-    const result = await requestPermission();
-    setHasPermission(result?.granted === true);
-  };
+  useEffect(() => {
+    if (isFocused && isSplit && !isScreenshotMode && permission?.status === PermissionStatus.UNDETERMINED) {
+      requestPermission();
+    }
+  }, [isFocused, isSplit, permission?.status, requestPermission]);
 
   const pauseCamera = () => {
     setIsPaused(prevState => !prevState);
   };
 
-  const openCamera = () => {
-    if (isCameraOpen) {
-      setIsCameraOpen(false);
-    } else {
-      if (!isScreenshotMode) {
-        getPermission();
-      }
-      setIsCameraOpen(true);
+  const toggleCamera = () => {
+    if (!isCameraOpen && !isScreenshotMode) {
+      requestPermission();
     }
+    setIsCameraOpen(!isCameraOpen);
   };
 
   const goNext = (score) => {
@@ -58,11 +57,11 @@ const ExerciseScreen = ({ route, navigation }) => {
   };
 
   const example = <Image source={exercise.image} style={styles.exampleImage} />;
-  const preview = isCameraOpen && !isScreenshotMode && !hasPermission ? (
+  const preview = permission?.status === PermissionStatus.DENIED ? (
     <View style={styles.cameraError}>
       <Text style={isSplit ? undefined : styles.cameraErrorText}>カメラへのアクセスを許可してください</Text>
     </View>
-  ) : isCameraOpen ? (
+  ) : isScreenshotMode || permission?.granted ? (
     <Pressable onPress={pauseCamera} style={styles.container}>
       {__DEV__ && isScreenshotMode ? (
         <Image
@@ -76,17 +75,8 @@ const ExerciseScreen = ({ route, navigation }) => {
       <Text style={styles.cameraPauseText}>{isPaused ? '映像をタップして再開' : '映像をタップして一時停止'}</Text>
     </Pressable>
   ) : null;
-  const cameraButton = (
-    <IconButton
-      icon={isCameraOpen ? 'close' : 'camera'}
-      accessibilityLabel={isCameraOpen ? 'カメラを閉じる' : 'カメラを開く'}
-      mode={isCameraOpen ? 'contained-tonal' : 'contained'}
-      style={isSplit ? styles.splitCameraButton : styles.cameraButton}
-      onPress={openCamera}
-    />
-  );
   const instructions = (
-    <View>
+    <View style={isSplit && styles.splitFooter}>
       <View style={styles.progress}>
         <Text variant="displayLarge" style={{color: theme.colors.dynamic.primary}}>{exercise.number}</Text>
         <Text variant="labelMedium" style={{color: theme.colors.dynamic.secondary}}> / {exercises.length}</Text>
@@ -97,7 +87,7 @@ const ExerciseScreen = ({ route, navigation }) => {
     </View>
   );
   const buttons = (
-    <View>
+    <View style={isSplit && styles.splitFooter}>
       {isDiagnose ? exercise.scoreOptions.map(({ score, label }) => (
         <Button key={score} mode="contained" style={styles.inputButton} onPress={() => goNext(score)}>{label}</Button>
       )) : (
@@ -120,14 +110,8 @@ const ExerciseScreen = ({ route, navigation }) => {
           secondary={
             <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={styles.splitContent}>
               <View style={[styles.splitMedia, {backgroundColor: theme.colors.dynamic.surface}]}>
-                {preview ?? (
-                  <View style={styles.cameraHint}>
-                    <List.Icon color={theme.colors.dynamic.onSurface} icon="camera" />
-                    <Text variant="bodyMedium">をタップするとここに映像が表示されます</Text>
-                  </View>
-                )}
+                {showPreview && preview}
               </View>
-              {cameraButton}
               {buttons}
             </ScrollView>
           }
@@ -140,8 +124,14 @@ const ExerciseScreen = ({ route, navigation }) => {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.container, {backgroundColor: theme.colors.dynamic.background}]}>
       <View style={styles.cameraContainer}>
-        {isCameraOpen ? preview : example}
-        {cameraButton}
+        {showPreview ? preview : example}
+        <IconButton
+          icon={isCameraOpen ? 'close' : 'camera'}
+          accessibilityLabel={isCameraOpen ? 'カメラを閉じる' : 'カメラを開く'}
+          mode={isCameraOpen ? 'contained-tonal' : 'contained'}
+          style={styles.cameraButton}
+          onPress={toggleCamera}
+        />
       </View>
       <View style={styles.inputContainer}>
         {instructions}

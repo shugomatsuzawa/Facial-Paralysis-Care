@@ -17,25 +17,22 @@ export default StyleSheet.create({
   },
 
   splitContent: {
+    flexGrow: 1,
     padding: 16,
+    gap: 16,
   },
   splitMedia: {
-    height: 280,
+    flex: 1,
+    minHeight: 180,
     backgroundColor: '#fff',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'stretch',
     overflow: 'hidden',
   },
-  cameraHint: {
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  splitCameraButton: {
-    alignSelf: 'flex-end',
-    marginVertical: 12,
+  splitFooter: {
+    // 採点ボタン3つと各ボタンの下余白に合わせて左右の高さを揃える。
+    minHeight: 3 * (40 + 10),
   },
   cameraButton: {
     position: 'absolute',
