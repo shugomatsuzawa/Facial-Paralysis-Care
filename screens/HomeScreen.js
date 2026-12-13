@@ -187,8 +187,8 @@ const HomeScreen = ({ navigation }) => {
     </View>
   );
   const actions = (
-    <View style={styles.sectionContainer}>
-      <List.Section style={[styles.roundedList, {backgroundColor: theme.colors.dynamic.surface}]}>
+    <View style={[styles.sectionContainer, isSplit && styles.noTopMargin]}>
+      <List.Section style={[styles.roundedList, isSplit && styles.noTopMargin, {backgroundColor: theme.colors.dynamic.surface}]}>
         <List.Item title="今日のテスト" onPress={() => navigation.navigate('Diagnose01')} left={() => <List.Icon icon="stethoscope" color={theme.colors.dynamic.secondary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={[styles.iconList, styles.bb1, {borderBottomColor: theme.colors.dynamic.outlineVariant}]} />
         <List.Item title="練習モード（記録なし）" onPress={() => navigation.navigate('Training01')} left={() => <List.Icon icon="dumbbell" color={theme.colors.dynamic.tertiary} />} right={() => <List.Icon icon="chevron-right" color={theme.colors.dynamic.onSurfaceDisabled} />} style={styles.iconList} />
       </List.Section>
@@ -251,6 +251,9 @@ const styles = StyleSheet.create({
   sectionContainer: {
     marginVertical: 16,
     marginHorizontal: 16,
+  },
+  noTopMargin: {
+    marginTop: 0,
   },
   calendarDayInner: {
     flex: 1,
