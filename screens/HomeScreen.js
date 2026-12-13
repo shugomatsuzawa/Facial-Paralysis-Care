@@ -210,9 +210,11 @@ const HomeScreen = ({ navigation }) => {
         <ScreenArrangement
           backgroundColor={theme.colors.dynamic.background}
           primary={
-            <ScrollView contentInsetAdjustmentBehavior="never" style={{backgroundColor: theme.colors.dynamic.surface}}>
-              {calendarContent}
-            </ScrollView>
+            <View style={[styles.calendarPane, {backgroundColor: theme.colors.dynamic.surface}]}>
+              <ScrollView contentInsetAdjustmentBehavior="never">
+                {calendarContent}
+              </ScrollView>
+            </View>
           }
           secondary={
             <ScrollView contentInsetAdjustmentBehavior="never">
@@ -248,6 +250,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  calendarPane: {
+    flex: 1,
+    borderTopRightRadius: 10,
+    borderBottomRightRadius: 10,
+    overflow: 'hidden',
+  },
   sectionContainer: {
     marginVertical: 16,
     marginHorizontal: 16,
@@ -256,7 +264,7 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   calendarDayInner: {
-    flex: 1,
+    flexGrow: 1,
     width: '100%',
     alignItems: 'center',
   },
