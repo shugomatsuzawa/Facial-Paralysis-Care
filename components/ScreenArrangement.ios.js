@@ -1,4 +1,4 @@
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrangementView, Host, RNHostView } from '@expo/ui/swift-ui';
 import { arrangementViewStyle, frame } from '@expo/ui/swift-ui/modifiers';
@@ -26,7 +26,12 @@ export default function ScreenArrangement({ primary, secondary, backgroundColor 
             <RNHostView>{primary}</RNHostView>
           </ArrangementView.Primary>
           <ArrangementView.Secondary>
-            <RNHostView>{secondary}</RNHostView>
+            <RNHostView>
+              {/* SwiftUIの端数調整は外枠で受け、ScrollViewと中身の幅をReact Native側で揃える。 */}
+              <View style={{ flex: 1 }} collapsable={false}>
+                {secondary}
+              </View>
+            </RNHostView>
           </ArrangementView.Secondary>
         </ArrangementView>
       </Host>
