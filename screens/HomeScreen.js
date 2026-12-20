@@ -211,10 +211,14 @@ const HomeScreen = ({ navigation }) => {
           backgroundColor={theme.colors.dynamic.background}
           primary={
             <View style={[styles.calendarPane, {backgroundColor: theme.colors.dynamic.surface}]}>
-              <ScrollView style={styles.container} contentInsetAdjustmentBehavior="never">
+              <ScrollView
+                style={styles.container}
+                contentContainerStyle={styles.calendarPaneContent}
+                contentInsetAdjustmentBehavior="never"
+              >
                 {calendarContent}
+                {calendarButtons}
               </ScrollView>
-              {calendarButtons}
             </View>
           }
           secondary={
@@ -255,6 +259,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 10,
     borderBottomRightRadius: 10,
     overflow: 'hidden',
+  },
+  calendarPaneContent: {
+    flexGrow: 1,
+    justifyContent: 'space-between',
   },
   sectionContainer: {
     marginVertical: 16,
